@@ -78,7 +78,7 @@ const buildDisplay = (
 /** 스킬 블록이 번쩍이는 세기 (0~1 사이를 오간다) */
 const glowPhase = (t: number) => (Math.floor(t / 250) % 2 === 0 ? 0 : 1);
 
-export const BoardCanvas: React.FC<Props> = ({ grid, activePiece, ghostPiece, darknessMs, now, shake, glowActive }) => {
+export const BoardCanvas: React.FC<Props> = React.memo(({ grid, activePiece, ghostPiece, darknessMs, now, shake, glowActive }) => {
   const { gridStyle, gridThickness, gridColor } = useGameStore(s => s.settings);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const wrapRef = useRef<HTMLDivElement>(null);
@@ -136,6 +136,8 @@ export const BoardCanvas: React.FC<Props> = ({ grid, activePiece, ghostPiece, da
       const display = buildDisplay(s.grid, s.activePiece, s.ghostPiece, s.darknessMs, s.now, !!s.glowActive);
       const line = s.gridStyle === 'NONE' || s.gridStyle === 'STANDARD' ? 0 : s.gridThickness;
       const phase = glowPhase(t);
+      // 중간에 다른 도형이 beginPath를 부르므로 격자선은 따로 모은다
+      const gridPath = new Path2D();
 
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       ctx.clearRect(0, 0, cell * GRID_WIDTH, cell * TOTAL_HEIGHT);
@@ -209,25 +211,26 @@ export const BoardCanvas: React.FC<Props> = ({ grid, activePiece, ghostPiece, da
             ctx.globalAlpha = 1;
           }
 
-          // 격자선. 세로 격자는 좌우만 긋는다.
+          // 격자선. 세로 격자는 좌우만 긋는다. 선은 한 경로에 모아 두고 마지막에 한 번만 긋는다.
           if (!buffer && line > 0) {
-            ctx.strokeStyle = s.gridColor;
-            ctx.lineWidth = line;
             const h = line / 2;
-            ctx.beginPath();
-            ctx.moveTo(px + h, py);
-            ctx.lineTo(px + h, py + cell);
-            ctx.moveTo(px + cell - h, py);
-            ctx.lineTo(px + cell - h, py + cell);
+            gridPath.moveTo(px + h, py);
+            gridPath.lineTo(px + h, py + cell);
+            gridPath.moveTo(px + cell - h, py);
+            gridPath.lineTo(px + cell - h, py + cell);
             if (s.gridStyle !== 'VERTICAL') {
-              ctx.moveTo(px, py + h);
-              ctx.lineTo(px + cell, py + h);
-              ctx.moveTo(px, py + cell - h);
-              ctx.lineTo(px + cell, py + cell - h);
+              gridPath.moveTo(px, py + h);
+              gridPath.lineTo(px + cell, py + h);
+              gridPath.moveTo(px, py + cell - h);
+              gridPath.lineTo(px + cell, py + cell - h);
             }
-            ctx.stroke();
           }
         }
+      }
+      if (line > 0) {
+        ctx.strokeStyle = s.gridColor;
+        ctx.lineWidth = line;
+        ctx.stroke(gridPath);
       }
     };
 
@@ -284,12 +287,12 @@ export const BoardCanvas: React.FC<Props> = ({ grid, activePiece, ghostPiece, da
       <canvas ref={canvasRef} className={styles.boardCanvas} />
     </div>
   );
-};
+});
 
 /** 저주 미노는 모양이 소환될 때 정해지므로 미리보기에는 X 모양으로 표시한다 */
 const CURSE_PREVIEW = [[0, 1, 0], [1, 1, 1], [0, 1, 0]];
 
-export const PiecePreview: React.FC<{ type: PieceKind | null; dim?: boolean; glow?: boolean }> = ({ type, dim, glow }) => {
+export const PiecePreview: React.FC<{ type: PieceKind | null; dim?: boolean; glow?: boolean }> = React.memo(({ type, dim, glow }) => {
   const display = Array.from({ length: 4 }, () => Array(4).fill(0));
   if (type) {
     const offset = type === 'I' ? 0 : 1;
@@ -306,4 +309,4 @@ export const PiecePreview: React.FC<{ type: PieceKind | null; dim?: boolean; glo
       )))}
     </div>
   );
-};
+});

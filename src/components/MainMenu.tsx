@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import { Chart, Gear, Play, Zap } from 'pixelarticons/react';
 import { Pix } from './common/GameIcons';
 import styles from './MainMenu.module.css';
@@ -6,6 +6,9 @@ import { useGameStore } from '../store/useGameStore';
 import { TRANSLATIONS, tx } from '../core/i18n';
 import { TETROMINOS } from '../core/constants';
 import type { TetrominoType } from '../types/tetromino';
+import type { Language } from '../types/game';
+import { TIPS } from '../core/tips';
+import { randInt } from '../core/random';
 
 /** 메뉴 오른쪽에 보여주는 실제 보드 모양의 미리보기 (행: 위→아래, '.'은 빈칸) */
 const PREVIEW_ROWS = [
@@ -37,6 +40,23 @@ const MenuPreview: React.FC = () => (
   </div>
 );
 
+const TIP_ROTATE_MS = 7000;
+
+/** 팁 한 줄. 들어올 때 무작위로 하나 고르고, 일정 시간마다 다음 팁으로 넘긴다. */
+const TipLine: React.FC<{ lang: Language }> = ({ lang }) => {
+  const [index, setIndex] = useState(() => randInt(0, TIPS.length - 1));
+  useEffect(() => {
+    const timer = window.setInterval(() => setIndex(i => (i + 1) % TIPS.length), TIP_ROTATE_MS);
+    return () => clearInterval(timer);
+  }, []);
+  return (
+    <p className={styles.tip} aria-live="off">
+      <b>TIP</b>
+      <span key={index}>{TIPS[index][lang]}</span>
+    </p>
+  );
+};
+
 const MainMenu: React.FC = () => {
   const openSettings = useGameStore((state) => state.openSettings);
   const lang = useGameStore((state) => state.settings.language);
@@ -64,6 +84,7 @@ const MainMenu: React.FC = () => {
             <Pix icon={Gear} size={24} /> {t.settings}
           </button>
         </div>
+        <TipLine lang={lang} />
       </section>
       <MenuPreview />
     </div>

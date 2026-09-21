@@ -50,12 +50,19 @@ export const maxLevelFor = (family: Family, mastery: Family | null) =>
 /** 5레벨마다 전직 */
 export const TIER_STEP = 5;
 
+/** 레벨이 오를수록 비용 증가폭이 커진다: 증가폭은 step에서 시작해 두 레벨마다 +20G. */
+const steppedCost = (first: number, step: number, nextLevel: number) => {
+  let cost = first;
+  for (let lv = 2; lv <= nextLevel; lv++) cost += step + 20 * Math.floor((lv - 2) / 2);
+  return cost;
+};
+
 /**
- * 다음 레벨로 올리는 비용 (골드). Lv1 50G부터 레벨당 +30G.
- * Lv5까지 550G, Lv10까지 1850G. 1막에서 한 계열을 Lv5까지 올리기 어렵게 한다.
+ * 다음 레벨로 올리는 비용 (골드) (2026-09-21 인상).
+ * 50 → 80 → 110 → 160 → 210 → 280 → 350 ... (증가폭 +30, +30, +50, +50, +70, +70 ...)
+ * Lv5까지 610G, Lv10까지 2850G, Lv15까지 7960G.
  */
-export const upgradeCost = (nextLevel: number) => 50 + 30 * (nextLevel - 1);
-// export const upgradeCost = (nextLevel: number) => 1 + 1 * (nextLevel - 1);
+export const upgradeCost = (nextLevel: number) => steppedCost(50, 30, nextLevel);
 
 
 /** 전직 단계 0~4. Lv20은 극의 단계인 4다. */
@@ -136,8 +143,11 @@ export const BASE_CAP_ACT = 4;
 /** 그 막에서 올릴 수 있는 기본 강화 상한 */
 export const baseCapForAct = (act: number) => (act >= BASE_CAP_ACT ? BASE_MAX_LEVEL : BASE_SOFT_CAP);
 
-/** 기본 강화 비용: Lv1 40G부터 레벨당 +30G (Lv5까지 500G, Lv10까지 1750G) */
-export const baseUpgradeCost = (nextLevel: number) => 40 + 30 * (nextLevel - 1);
+/**
+ * 기본 강화 비용 (2026-09-21 인상): 40 → 80 → 120 → 180 → 240 → 320 → 400 → 500 → 600 → 720
+ * (증가폭 +40, +40, +60, +60, +80 ...). Lv5까지 660G, Lv10까지 3200G.
+ */
+export const baseUpgradeCost = (nextLevel: number) => steppedCost(40, 40, nextLevel);
 
 export const BASE_EFFECT = {
   COMBO_PER_LEVEL: 0.02,

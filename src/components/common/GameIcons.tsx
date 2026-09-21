@@ -18,7 +18,8 @@ type PixProps = { size?: number; color?: string; className?: string };
  * 픽셀 아이콘은 24px 격자(한 칸 = 2 단위)로 그려져 있다.
  * 12, 24, 36, 48px처럼 12의 배수로 써야 번지지 않는다.
  */
-export const Pix: React.FC<PixProps & { icon: PixIconType }> = ({ icon: Icon, size = 24, color, className }) => (
+// 아이콘은 전투 중 매 입력마다 다시 그릴 이유가 없다
+export const Pix: React.FC<PixProps & { icon: PixIconType }> = React.memo(({ icon: Icon, size = 24, color, className }) => (
   <Icon
     width={size}
     height={size}
@@ -26,7 +27,7 @@ export const Pix: React.FC<PixProps & { icon: PixIconType }> = ({ icon: Icon, si
     style={{ color, flexShrink: 0, display: 'block' }}
     aria-hidden="true"
   />
-);
+));
 
 const ENEMY: Record<EnemyIconId, PixIconType> = {
   slime: Alien, goblin: Bug, skeleton: Skull,

@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowBarUp, ArrowRight, Clock, EyeOff, Fire, Heart, Lock, Pause, Shield, Snowflake, Skull, Sword, WarningDiamond, Zap } from 'pixelarticons/react';
 import { useGameStore } from '../../store/useGameStore';
 import { battleGold, useRunStore } from '../../store/useRunStore';
@@ -622,6 +622,8 @@ const Duel: React.FC<{ encounter: Encounter }> = ({ encounter }) => {
   const overlayOn = effects === 'HIGH' || effects === 'MEDIUM';
   // 끄기: 꾸미는 연출을 모두 빼고 게임에 필요한 표시만 남긴다
   const fxOn = effects !== 'OFF';
+  // 매번 새로 만들면 HpBar의 memo가 소용없어진다
+  const hpLabel = useMemo(() => <><Pix icon={Heart} size={12} color="var(--danger)" /> {tx(lang, '내 체력', 'Your HP')}</>, [lang]);
 
   return (
     <div className={`${styles.screen} ${encounter.kind === 'BOSS' ? styles.bossScreen : ''} ${!shakeOn ? '' : clearFx?.drill ? styles[`drillShake${clearFx.tier ?? 1}`] : enrageFx ? styles.enrageShake : ''}`}>
@@ -803,7 +805,7 @@ const Duel: React.FC<{ encounter: Encounter }> = ({ encounter }) => {
             <PiecePreview type={tetris.holdPiece} dim={mods.has('HOLD_LOCK')} glow={readyOf(tetris.holdPiece)} />
           </div>
           <div className={styles.box}>
-            <HpBar hp={hp} max={maxHp} label={<><Pix icon={Heart} size={12} color="var(--danger)" /> {tx(lang, '내 체력', 'Your HP')}</>} />
+            <HpBar hp={hp} max={maxHp} label={hpLabel} />
             <dl className={styles.statList}>
               <div><dt><Pix icon={Clock} size={12} /> {tx(lang, '시간', 'Time')}</dt><dd className="tnum">{formatTime(elapsed)}</dd></div>
               <div><dt><Pix icon={ArrowBarUp} size={12} /> {tx(lang, '천장 충돌', 'Top outs')}</dt><dd className="num">{topOuts}</dd></div>
@@ -893,7 +895,8 @@ const Duel: React.FC<{ encounter: Encounter }> = ({ encounter }) => {
             activePiece={tetris.activePiece}
             ghostPiece={tetris.ghostPiece}
             darknessMs={mods.has('DARKNESS') ? params.darknessMs : null}
-            now={now}
+            // 시각은 어둠 규칙에서만 쓴다. 그 외에는 고정해서 0.1초마다 판을 다시 그리지 않게 한다.
+            now={mods.has('DARKNESS') ? now : 0}
             shake={shake}
             glowActive={phase === 'FIGHT' && readyOf(tetris.activePiece?.type)}
           />
