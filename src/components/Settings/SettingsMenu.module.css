@@ -1,0 +1,293 @@
+.container {
+  min-height: 100dvh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px 16px;
+}
+
+.card {
+  width: min(580px, 100%);
+  max-height: calc(100dvh - 48px);
+  display: flex;
+  flex-direction: column;
+  margin: var(--px);
+  background: var(--panel);
+  border: 6px solid var(--rose);
+  box-shadow: var(--outline), inset 0 0 0 var(--px) var(--rose-dark), var(--drop);
+  animation: rise 0.25s steps(4);
+}
+
+@keyframes rise {
+  from { opacity: 0; transform: translateY(12px); }
+  to { opacity: 1; transform: none; }
+}
+
+.cardHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 6px 12px 9px 20px;
+  background: var(--rose);
+  box-shadow: inset 0 calc(var(--px) * -1) 0 0 var(--rose-dark);
+}
+
+.title {
+  font-size: 24px;
+  color: var(--text);
+  text-shadow: 3px 3px 0 var(--ink);
+}
+
+.tabHeader {
+  display: flex;
+  gap: 9px;
+  margin: 18px 20px 0;
+}
+
+.tabButton {
+  flex: 1;
+  height: 36px;
+  margin: var(--px);
+  padding-bottom: 3px;
+  font-family: var(--f-11);
+  font-size: 12px;
+  color: var(--text-2);
+  background: var(--slot);
+  box-shadow: var(--outline);
+}
+
+.tabButton:hover {
+  color: var(--text);
+  background: var(--panel-2);
+}
+
+.tabButton.active {
+  color: var(--accent-ink);
+  background: var(--accent);
+  box-shadow: var(--outline), inset 0 calc(var(--px) * -2) 0 0 var(--accent-dark);
+}
+
+.body {
+  flex: 1;
+  overflow-y: auto;
+  padding: 20px;
+}
+
+.tabContent {
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+}
+
+.settingGroup {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.labelRow {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+}
+
+.label {
+  font-size: 15px;
+}
+
+.value {
+  font-size: 12px;
+  color: var(--accent);
+}
+
+/* 픽셀 슬라이더 */
+.slider {
+  appearance: none;
+  width: 100%;
+  height: 12px;
+  margin: var(--px) 0;
+  background: var(--slot);
+  box-shadow: var(--outline);
+  cursor: pointer;
+}
+
+.slider::-webkit-slider-thumb {
+  appearance: none;
+  width: 15px;
+  height: 21px;
+  background: var(--accent);
+  box-shadow: var(--outline), inset 0 -3px 0 0 var(--accent-dark);
+}
+
+.slider::-moz-range-thumb {
+  width: 15px;
+  height: 21px;
+  border: none;
+  border-radius: 0;
+  background: var(--accent);
+}
+
+.radioGroup {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 9px;
+}
+
+.radioLabel {
+  cursor: pointer;
+}
+
+.radioInput {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.radioText {
+  display: inline-flex;
+  align-items: center;
+  height: 33px;
+  margin: var(--px);
+  padding: 0 12px 3px;
+  font-family: var(--f-11);
+  font-size: 12px;
+  color: var(--text);
+  background: var(--rose);
+  box-shadow: var(--outline), inset 0 calc(var(--px) * -2) 0 0 var(--rose-dark);
+  text-shadow: 1px 1px 0 var(--ink);
+}
+
+.radioLabel:hover .radioText {
+  filter: brightness(1.12);
+}
+
+.radioInput:checked + .radioText {
+  color: var(--accent-ink);
+  background: var(--accent);
+  box-shadow: var(--outline), inset 0 var(--px) 0 0 var(--accent-dark);
+  text-shadow: none;
+}
+
+.radioInput:focus-visible + .radioText {
+  outline: var(--px) solid #fff;
+  outline-offset: calc(var(--px) * 2);
+}
+
+.colorGroup {
+  display: flex;
+  gap: 12px;
+}
+
+.colorButton {
+  width: 30px;
+  height: 30px;
+  margin: var(--px);
+  box-shadow: var(--outline);
+}
+
+.activeColor {
+  box-shadow: var(--outline), 0 0 0 6px var(--accent);
+}
+
+.keybindList {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.keybindRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 6px 10px;
+  background: var(--slot);
+}
+
+.keyLabel {
+  font-size: 15px;
+  color: var(--text-2);
+}
+
+.keyButton {
+  min-width: 96px;
+  height: 30px;
+  margin: var(--px);
+  padding: 0 10px 3px;
+  font-family: var(--f-11);
+  font-size: 12px;
+  color: var(--text);
+  background: var(--rose);
+  box-shadow: var(--outline), inset 0 calc(var(--px) * -2) 0 0 var(--rose-dark);
+}
+
+.keyButton:hover {
+  filter: brightness(1.12);
+}
+
+.rebinding {
+  color: var(--accent-ink);
+  background: var(--accent);
+  animation: blink 0.6s steps(2) infinite;
+}
+
+@keyframes blink {
+  50% { opacity: 0.5; }
+}
+
+.statsPlaceholder {
+  padding: 32px 0;
+  font-size: 15px;
+  color: var(--text-3);
+  text-align: center;
+}
+
+.footer {
+  display: flex;
+  justify-content: flex-end;
+  padding: 12px 17px 17px;
+  border-top: var(--px) dashed var(--rose-dark);
+}
+
+/* 켜고 끄는 스위치. 이펙트 효과 끄기에 쓴다. */
+.toggle {
+  width: fit-content;
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  height: 33px;
+  margin: var(--px);
+  padding: 0 12px 3px;
+  font-family: var(--f-11);
+  font-size: 12px;
+  color: var(--text);
+  background: var(--rose);
+  box-shadow: var(--outline), inset 0 calc(var(--px) * -2) 0 0 var(--rose-dark);
+  border: 0;
+  cursor: pointer;
+}
+
+.toggle:hover {
+  filter: brightness(1.12);
+}
+
+.toggleOn {
+  color: var(--accent-ink);
+  background: var(--accent);
+  box-shadow: var(--outline), inset 0 var(--px) 0 0 var(--accent-dark);
+}
+
+/* 왼쪽에 붙는 네모 표시. 켜면 가운데가 찬다. */
+.toggleKnob {
+  width: 15px;
+  height: 15px;
+  background: var(--slot);
+  box-shadow: inset 0 0 0 var(--px) var(--ink);
+}
+
+.toggleOn .toggleKnob {
+  background: var(--accent-ink);
+}
+
+.toggleText {
+  line-height: 1;
+}

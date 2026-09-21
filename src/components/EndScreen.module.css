@@ -1,0 +1,90 @@
+.container {
+  min-height: 100dvh;
+  max-width: 720px;
+  margin: 0 auto;
+  padding: 48px 24px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 36px;
+  animation: rise 0.3s steps(4) both;
+}
+
+@keyframes rise {
+  from { opacity: 0; transform: translateY(12px); }
+  to { opacity: 1; transform: none; }
+}
+
+.head {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.title {
+  font-size: 48px;
+  line-height: 1.2;
+}
+
+.victory {
+  color: var(--accent);
+  text-shadow: 3px 3px 0 var(--accent-dark), 6px 6px 0 var(--ink);
+}
+
+.defeat {
+  color: var(--danger);
+  text-shadow: 3px 3px 0 #6d211c, 6px 6px 0 var(--ink);
+}
+
+.sub {
+  font-size: 15px;
+  color: var(--text-2);
+}
+
+.stats {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--px);
+  margin: var(--px);
+  padding: var(--px);
+  background: var(--rose);
+  box-shadow: var(--outline), var(--drop);
+}
+
+.stat {
+  display: flex;
+  flex-direction: column-reverse;
+  justify-content: flex-end;
+  gap: 6px;
+  padding: 12px 16px 14px;
+  background: var(--panel);
+}
+
+.statValue {
+  font-size: 36px;
+  line-height: 1;
+  color: var(--accent);
+  text-shadow: 3px 3px 0 var(--ink);
+}
+
+.statLabel {
+  font-family: var(--f-11);
+  font-size: 12px;
+  color: var(--text-2);
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+@media (max-width: 767px) {
+  .title {
+    font-size: 36px;
+  }
+
+  .stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}

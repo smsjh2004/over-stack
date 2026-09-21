@@ -1,0 +1,101 @@
+.screen {
+  justify-content: flex-start;
+  gap: 24px;
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 12px;
+  width: min(1000px, 100%);
+}
+
+.stat {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: var(--px);
+  padding: 10px 12px 12px;
+  background: var(--panel-2);
+  box-shadow: var(--outline);
+}
+
+.statLabel {
+  font-family: var(--f-11);
+  font-size: 12px;
+  color: var(--text-3);
+}
+
+.statValue {
+  font-family: var(--f-11);
+  font-size: 24px;
+  font-weight: 400;
+  line-height: 1;
+  color: var(--accent);
+  text-shadow: 2px 2px 0 var(--ink);
+}
+
+.statHint {
+  font-family: var(--f-11);
+  font-size: 12px;
+  color: var(--text-2);
+}
+
+.recent {
+  width: min(1000px, 100%);
+}
+
+.recentTitle {
+  margin-bottom: 8px;
+  font-family: var(--f-11);
+  font-size: 15px;
+  font-weight: 400;
+  color: var(--text-2);
+}
+
+.rows {
+  display: flex;
+  flex-direction: column;
+  gap: var(--px);
+  margin: var(--px);
+  list-style: none;
+  box-shadow: var(--outline);
+}
+
+.row {
+  display: grid;
+  grid-template-columns: 64px 64px 1fr 1fr 1fr 1fr auto;
+  gap: 8px;
+  align-items: center;
+  padding: 8px 12px 10px;
+  font-family: var(--f-11);
+  font-size: 12px;
+  color: var(--text-2);
+  background: var(--panel-2);
+}
+
+.row:nth-child(2n) {
+  background: var(--slot);
+}
+
+.win {
+  color: var(--accent);
+}
+
+.loss {
+  color: var(--text-3);
+}
+
+.rowDate {
+  color: var(--text-3);
+}
+
+@media (max-width: 720px) {
+  .row {
+    grid-template-columns: repeat(3, 1fr);
+  }
+
+  .rowDate {
+    grid-column: 1 / -1;
+  }
+}

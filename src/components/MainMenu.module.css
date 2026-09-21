@@ -1,0 +1,94 @@
+.container {
+  min-height: 100dvh;
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 48px 32px;
+  display: grid;
+  grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+  align-items: center;
+  gap: 64px;
+}
+
+.copy {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  animation: rise 0.4s steps(4) both;
+}
+
+.title {
+  font-size: 72px;
+  line-height: 1;
+  color: var(--accent);
+  text-shadow:
+    6px 6px 0 var(--accent-dark),
+    12px 12px 0 var(--ink);
+}
+
+/* 픽셀 점선 구분선 */
+.rule {
+  width: min(360px, 100%);
+  height: 6px;
+  background: repeating-linear-gradient(90deg, var(--rose) 0 6px, transparent 6px 12px);
+}
+
+.subtitle {
+  max-width: 30ch;
+  font-size: 15px;
+  color: var(--text-2);
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.preview {
+  justify-self: end;
+  display: grid;
+  grid-template-columns: repeat(10, 1fr);
+  width: min(100%, 336px);
+  padding: 12px;
+  background: var(--slot);
+  border: 6px solid var(--rose);
+  box-shadow: var(--outline), inset 0 0 0 var(--px) var(--rose-dark), var(--drop);
+}
+
+.previewEmpty,
+.previewCell {
+  aspect-ratio: 1;
+}
+
+.previewEmpty {
+  background: var(--dither), #1e1318;
+}
+
+.previewCell {
+  box-shadow: var(--block-bevel);
+  animation: rise 0.3s steps(3) both;
+}
+
+@keyframes rise {
+  from { opacity: 0; transform: translateY(12px); }
+  to { opacity: 1; transform: none; }
+}
+
+@media (max-width: 767px) {
+  .container {
+    grid-template-columns: 1fr;
+    align-content: center;
+    gap: 40px;
+    padding: 32px 16px;
+  }
+
+  .title {
+    font-size: 48px;
+    text-shadow: 3px 3px 0 var(--accent-dark), 6px 6px 0 var(--ink);
+  }
+
+  .preview {
+    justify-self: start;
+    width: min(100%, 240px);
+  }
+}

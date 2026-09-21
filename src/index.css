@@ -1,0 +1,267 @@
+@import 'galmuri/dist/galmuri.css';
+
+/*
+ * 디자인 토큰: 픽셀 던전 테마 (Dungeon Dev 참고)
+ * - 테마: 다크 고정. 자주빛 고동색 배경, 장밋빛 갈색 프레임, 양피지 대화창.
+ * - 강조색은 금색 accent 하나. 초록(내 체력)·빨강(적/위험)은 상태 표시에만 쓴다.
+ * - 모서리는 전부 0. 둥근 모서리 대신 픽셀 계단 외곽선(--outline)을 쓴다.
+ * - 폰트: 갈무리 비트맵 폰트는 정해진 크기에서만 선명하다.
+ *     12px, 24px, 36px, 48px → Galmuri11 (--f-11)
+ *     15px, 30px            → Galmuri14 (--f-14)
+ */
+:root {
+  color-scheme: dark;
+
+  --px: 3px;
+
+  --bg: #1d1216;
+  --bg-2: #25181d;
+  --slot: #160d11;
+  --floor: #45333f;
+  --floor-mortar: #33243a;
+  --panel: #2c1d23;
+  --panel-2: #36252b;
+  --ink: #0e070a;
+
+  --rose: #8d6862;
+  --rose-light: #b48c83;
+  --rose-dark: #5c413f;
+
+  --parchment: #ecdcbc;
+  --parchment-dark: #c9b28a;
+  --parchment-ink: #3a2a2e;
+
+  --text: #f3e8dd;
+  --text-2: #cdb8ad;
+  --text-3: #a08a83;
+
+  --accent: #f0b84a;
+  --accent-light: #fad884;
+  --accent-dark: #a8731f;
+  --accent-ink: #2a1606;
+
+  --hp: #3fae49;
+  --hp-dark: #1f6b2a;
+  --danger: #e0483e;
+  --danger-soft: rgb(224 72 62 / 0.2);
+  --gold: #f5c542;
+  --info: #5b8fd9;
+  --info-soft: rgb(91 143 217 / 0.22);
+  --void: #9a6ad6;
+  --void-soft: rgb(110 60 180 / 0.38);
+  --moss: #86b04f;
+  /* 배치된 개척 블록: 모두 같은 모래돌 색 */
+  --placed: #8c7a62;
+
+  --f-11: 'Galmuri11', monospace;
+  --f-14: 'Galmuri14', 'Galmuri11', monospace;
+
+  /* 픽셀 외곽선: 네 방향 그림자만 써서 모서리가 한 칸씩 파인 계단 모양이 된다 */
+  --outline:
+    0 calc(var(--px) * -1) 0 0 var(--ink),
+    0 var(--px) 0 0 var(--ink),
+    calc(var(--px) * -1) 0 0 0 var(--ink),
+    var(--px) 0 0 0 var(--ink);
+  --drop: 0 calc(var(--px) * 3) 0 0 rgb(0 0 0 / 0.35);
+  --bevel: inset 0 var(--px) 0 0 rgb(255 255 255 / 0.14), inset 0 calc(var(--px) * -1) 0 0 rgb(0 0 0 / 0.3);
+  --block-bevel:
+    inset var(--px) var(--px) 0 0 rgb(255 255 255 / 0.22),
+    inset calc(var(--px) * -1) calc(var(--px) * -1) 0 0 rgb(0 0 0 / 0.3);
+  --dither: repeating-conic-gradient(rgb(255 255 255 / 0.035) 0 25%, transparent 0 50%) 0 0 / 6px 6px;
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+  border-radius: 0;
+  scrollbar-width: thin;
+  scrollbar-color: var(--rose-dark) var(--slot);
+}
+
+html,
+body,
+#root {
+  height: 100%;
+}
+
+body {
+  background:
+    radial-gradient(ellipse 40% 35% at 12% 8%, rgb(255 140 60 / 0.09), transparent 70%),
+    radial-gradient(ellipse 40% 35% at 88% 8%, rgb(255 140 60 / 0.09), transparent 70%),
+    radial-gradient(ellipse at center, transparent 50%, rgb(0 0 0 / 0.5) 100%),
+    var(--bg);
+  background-attachment: fixed;
+  color: var(--text);
+  font-family: var(--f-14);
+  font-size: 15px;
+  line-height: 1.6;
+  font-synthesis: none;
+  -webkit-font-smoothing: none;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+  overflow: hidden;
+}
+
+#root {
+  overflow: auto;
+}
+
+h1,
+h2,
+h3 {
+  font-family: var(--f-11);
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+svg {
+  shape-rendering: crispEdges;
+}
+
+button {
+  cursor: pointer;
+  background: none;
+  border: none;
+  font: inherit;
+  color: inherit;
+}
+
+button:disabled {
+  cursor: not-allowed;
+}
+
+:focus-visible {
+  outline: var(--px) solid var(--accent);
+  outline-offset: calc(var(--px) * 2);
+}
+
+kbd {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 24px;
+  height: 24px;
+  padding: 0 6px;
+  font-family: var(--f-11);
+  font-size: 12px;
+  color: var(--text);
+  background: var(--rose);
+  box-shadow: var(--outline), inset 0 -3px 0 0 var(--rose-dark);
+  padding-bottom: 3px;
+}
+
+.num {
+  font-family: var(--f-11);
+  font-variant-numeric: tabular-nums;
+}
+
+.tnum {
+  font-family: 'GalmuriMono11', var(--f-11);
+}
+
+/* 색 배경 위 글자: 1px 검은 외곽선 */
+.outlined {
+  text-shadow: 1px 0 var(--ink), -1px 0 var(--ink), 0 1px var(--ink), 0 -1px var(--ink);
+}
+
+/* ---------- 공용 버튼 ---------- */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  height: 42px;
+  padding: 0 16px;
+  margin: var(--px);
+  font-family: var(--f-14);
+  font-size: 15px;
+  white-space: nowrap;
+  color: var(--text);
+  background: var(--rose);
+  box-shadow:
+    var(--outline),
+    inset 0 var(--px) 0 0 var(--rose-light),
+    inset 0 calc(var(--px) * -2) 0 0 var(--rose-dark);
+  text-shadow: 1px 1px 0 var(--ink);
+  transition: filter 0.12s steps(2);
+}
+
+.btn:hover:not(:disabled) {
+  filter: brightness(1.12);
+}
+
+.btn:active:not(:disabled) {
+  transform: translateY(var(--px));
+  box-shadow: var(--outline), inset 0 var(--px) 0 0 var(--rose-dark);
+}
+
+.btn:disabled {
+  color: var(--text-3);
+  background: var(--panel-2);
+  box-shadow: var(--outline), inset 0 calc(var(--px) * -2) 0 0 rgb(0 0 0 / 0.3);
+  text-shadow: none;
+}
+
+.btn-primary {
+  color: var(--accent-ink);
+  background: var(--accent);
+  box-shadow:
+    var(--outline),
+    inset 0 var(--px) 0 0 var(--accent-light),
+    inset 0 calc(var(--px) * -2) 0 0 var(--accent-dark);
+  text-shadow: 1px 1px 0 rgb(255 240 200 / 0.5);
+}
+
+.btn-primary:active:not(:disabled) {
+  box-shadow: var(--outline), inset 0 var(--px) 0 0 var(--accent-dark);
+}
+
+.btn-ghost {
+  background: transparent;
+  box-shadow: none;
+  color: var(--text-2);
+}
+
+.btn-ghost:hover:not(:disabled) {
+  filter: none;
+  color: var(--text);
+  background: var(--panel-2);
+  box-shadow: var(--outline);
+}
+
+.btn-lg {
+  height: 54px;
+  padding: 0 24px;
+  font-size: 15px;
+}
+
+.btn-icon {
+  width: 42px;
+  padding: 0;
+}
+
+.btn-selected,
+.btn-selected:disabled {
+  color: var(--accent-ink);
+  background: var(--accent);
+  box-shadow: var(--outline), inset 0 var(--px) 0 0 var(--accent-dark);
+  text-shadow: none;
+}
+
+/* ---------- 픽셀 패널 ---------- */
+.pixel-panel {
+  background: var(--panel);
+  border: var(--px) solid var(--rose);
+  box-shadow: var(--outline), inset 0 0 0 var(--px) var(--rose-dark), var(--drop);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}

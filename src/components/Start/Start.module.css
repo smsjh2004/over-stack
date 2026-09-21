@@ -1,0 +1,495 @@
+.screen {
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 32px;
+  padding: 48px 24px;
+}
+
+.head {
+  max-width: 720px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  text-align: center;
+}
+
+.title {
+  font-family: var(--f-11);
+  font-size: 36px;
+  line-height: 1;
+  color: var(--accent);
+  text-shadow: 3px 3px 0 var(--accent-dark), 6px 6px 0 var(--ink);
+}
+
+.sub {
+  font-size: 15px;
+  color: var(--text-2);
+}
+
+/* 시작 블록 미리보기 */
+.startHand {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: var(--px);
+  padding: 8px 14px 10px;
+  background: var(--slot);
+  box-shadow: var(--outline);
+}
+
+.startHandLabel {
+  font-family: var(--f-11);
+  font-size: 12px;
+  color: var(--text-3);
+}
+
+.cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+  gap: 18px;
+  width: min(1000px, 100%);
+}
+
+.card {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 8px;
+  margin: var(--px);
+  padding: 12px 12px 16px;
+  text-align: left;
+  color: var(--text);
+  background: var(--rose);
+  box-shadow:
+    var(--outline),
+    inset 0 var(--px) 0 0 var(--rose-light),
+    inset 0 calc(var(--px) * -2) 0 0 var(--rose-dark),
+    var(--drop);
+  transition: transform 0.1s steps(2);
+}
+
+.card:hover:not(:disabled) {
+  transform: translateY(-6px);
+}
+
+.card:active:not(:disabled) {
+  transform: translateY(-3px);
+}
+
+.cardRisk {
+  background: #6d211c;
+  box-shadow:
+    var(--outline),
+    inset 0 var(--px) 0 0 #a3453c,
+    inset 0 calc(var(--px) * -2) 0 0 #43100d,
+    var(--drop);
+}
+
+.cardLocked {
+  background: var(--panel-2);
+  box-shadow: var(--outline);
+  filter: grayscale(0.6);
+}
+
+.cardArt {
+  position: relative;
+  height: 96px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  background: var(--dither), var(--slot);
+  box-shadow: inset 0 var(--px) 0 0 #000;
+}
+
+.blockPreview {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.lockTag {
+  position: absolute;
+  bottom: 6px;
+  right: 6px;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 6px 4px;
+  font-family: var(--f-11);
+  font-size: 12px;
+  color: var(--text-2);
+  background: var(--ink);
+}
+
+.cardName {
+  font-family: var(--f-11);
+  font-size: 24px;
+  font-weight: 400;
+  line-height: 1;
+  text-shadow: 2px 2px 0 var(--ink);
+}
+
+.cardDesc {
+  font-family: var(--f-11);
+  font-size: 12px;
+  line-height: 1.6;
+  color: #f0dcd5;
+}
+
+.cardLocked .cardDesc {
+  color: var(--text-3);
+}
+
+.effects {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-top: auto;
+  padding-top: 8px;
+  list-style: none;
+  font-family: var(--f-11);
+  font-size: 12px;
+}
+
+.effects li {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.good {
+  color: #fff;
+}
+
+.bad {
+  color: #ffc4bd;
+}
+
+.foot {
+  display: flex;
+  gap: 8px;
+}
+
+@media (max-width: 520px) {
+  .title {
+    font-size: 24px;
+  }
+
+  .cards {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* ── 던전 입구: 시작 특전을 고르는 화면 ─────────────────────
+ * 아래로 내려가기 직전의 문 앞이다. 어둡고 넓게, 그리고 조금 으스스하게 꾸민다.
+ * 무거운 효과는 쓰지 않는다. 층을 겹친 그러데이션과 steps 애니메이션만 쓴다.
+ */
+.gate {
+  position: relative;
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 28px;
+  padding: 48px 24px 40px;
+  overflow: hidden;
+  background:
+    radial-gradient(ellipse 70% 50% at 50% 0%, rgb(60 30 22 / 0.55), transparent 70%),
+    radial-gradient(ellipse 100% 70% at 50% 120%, rgb(10 6 8 / 0.9), transparent 70%);
+}
+
+/* 문 안쪽에서 새어 나오는 빛기둥 */
+.gateLight {
+  position: absolute;
+  left: 50%;
+  top: -10%;
+  width: min(520px, 80vw);
+  height: 90%;
+  translate: -50% 0;
+  pointer-events: none;
+  clip-path: polygon(38% 0, 62% 0, 100% 100%, 0 100%);
+  background: linear-gradient(180deg, rgb(255 206 140 / 0.16), transparent 75%);
+  animation: gateLight 5s steps(3) infinite alternate;
+}
+
+@keyframes gateLight {
+  from { opacity: 0.7; }
+  to { opacity: 1; }
+}
+
+/* 발치에 깔린 안개 두 겹 */
+.gateMist {
+  position: absolute;
+  left: -20%;
+  right: -20%;
+  bottom: 0;
+  height: 34%;
+  pointer-events: none;
+  background:
+    radial-gradient(ellipse 40% 60% at 20% 90%, rgb(120 110 140 / 0.14), transparent 70%),
+    radial-gradient(ellipse 45% 55% at 70% 100%, rgb(120 110 140 / 0.12), transparent 70%);
+  animation: gateMist 9s steps(6) infinite alternate;
+}
+
+@keyframes gateMist {
+  from { transform: translateX(-18px); }
+  to { transform: translateX(18px); }
+}
+
+/* 바닥선. 여기서부터 아래는 던전이다. */
+.gateFloor {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 96px;
+  pointer-events: none;
+  background:
+    repeating-linear-gradient(90deg, rgb(0 0 0 / 0.5) 0 46px, transparent 46px 50px),
+    linear-gradient(180deg, transparent, rgb(0 0 0 / 0.75));
+}
+
+/* ── 문지기 ── */
+.keeperRow {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  width: min(760px, 100%);
+}
+
+.keeper {
+  position: relative;
+  width: 84px;
+  height: 96px;
+  flex-shrink: 0;
+}
+
+/* 후드만 보이고 얼굴은 어둠에 묻힌다 */
+.keeperHood {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, #2a2233, #14101a);
+  clip-path: polygon(50% 0, 82% 16%, 92% 54%, 100% 100%, 0 100%, 8% 54%, 18% 16%);
+  box-shadow: inset 0 0 0 var(--px) #3d3350;
+}
+
+/* 후드 안쪽 그늘 */
+.keeperHood::after {
+  content: '';
+  position: absolute;
+  left: 22%;
+  right: 22%;
+  top: 18%;
+  height: 40%;
+  background: #07050b;
+  clip-path: polygon(50% 0, 100% 34%, 84% 100%, 16% 100%, 0 34%);
+}
+
+.keeperEyes {
+  position: absolute;
+  left: 50%;
+  top: 38%;
+  translate: -50% 0;
+  display: flex;
+  gap: 12px;
+  z-index: 1;
+}
+
+.keeperEyes i {
+  width: 9px;
+  height: 6px;
+  background: #ffcf6b;
+  box-shadow: 0 0 8px rgb(255 190 90 / 0.8);
+  animation: keeperBlink 4.2s steps(1) infinite;
+}
+
+.keeperEyes i:last-child {
+  animation-delay: 0.08s;
+}
+
+@keyframes keeperBlink {
+  0%, 92% { transform: scaleY(1); }
+  95% { transform: scaleY(0.15); }
+  100% { transform: scaleY(1); }
+}
+
+/* ── 말 ── */
+.speech {
+  position: relative;
+  flex: 1;
+  padding: 12px 16px 14px;
+  background: rgb(18 14 22 / 0.92);
+  box-shadow: var(--outline), inset 0 0 0 var(--px) #4a3a5e;
+  animation: speechIn 0.4s steps(4);
+}
+
+@keyframes speechIn {
+  from { opacity: 0; transform: translateX(-8px); }
+  to { opacity: 1; transform: none; }
+}
+
+/* 문지기 쪽을 가리키는 꼬리 */
+.speech::before {
+  content: '';
+  position: absolute;
+  left: calc(var(--px) * -3);
+  top: 26px;
+  width: 12px;
+  height: 12px;
+  background: rgb(18 14 22 / 0.92);
+  clip-path: polygon(100% 0, 100% 100%, 0 50%);
+}
+
+.speechWho {
+  font-family: var(--f-11);
+  font-size: 12px;
+  letter-spacing: 2px;
+  color: #b89bd8;
+}
+
+.speechLine {
+  margin-top: 6px;
+  font-family: var(--f-14);
+  font-size: 15px;
+  line-height: 1.5;
+  color: #efe6dc;
+}
+
+/* ── 유물 카드 ── */
+.relics {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(186px, 1fr));
+  gap: 16px;
+  width: min(900px, 100%);
+}
+
+.relic {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 8px;
+  margin: var(--px);
+  padding: 14px 12px 16px;
+  text-align: left;
+  color: var(--text);
+  background: linear-gradient(180deg, #2b2233, #191322);
+  box-shadow:
+    var(--outline),
+    inset 0 var(--px) 0 0 #493b5c,
+    inset 0 calc(var(--px) * -2) 0 0 #0e0a14,
+    var(--drop);
+  transition: transform 0.12s steps(2);
+}
+
+.relic:hover {
+  transform: translateY(-6px);
+}
+
+.relic:active {
+  transform: translateY(-2px);
+}
+
+/* 고를 수 있다는 표시로 테두리에 옅은 빛이 돈다 */
+.relicGlow {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  box-shadow: inset 0 0 0 var(--px) rgb(240 207 74 / 0.25);
+  opacity: 0;
+  transition: opacity 0.12s steps(2);
+}
+
+.relic:hover .relicGlow {
+  opacity: 1;
+}
+
+/* 대가가 따르는 카드는 붉게 */
+.relicCursed {
+  background: linear-gradient(180deg, #45181a, #260c0e);
+  box-shadow:
+    var(--outline),
+    inset 0 var(--px) 0 0 #7a2b28,
+    inset 0 calc(var(--px) * -2) 0 0 #140607,
+    var(--drop);
+}
+
+.relicArt {
+  position: relative;
+  height: 82px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  background:
+    radial-gradient(ellipse 60% 70% at 50% 50%, rgb(255 206 140 / 0.12), transparent 70%),
+    #100b16;
+  box-shadow: inset 0 0 0 var(--px) #000;
+}
+
+.relicCursed .relicArt {
+  background:
+    radial-gradient(ellipse 60% 70% at 50% 50%, rgb(255 120 100 / 0.14), transparent 70%),
+    #180809;
+}
+
+.relicName {
+  font-family: var(--f-11);
+  font-size: 15px;
+  color: #ffe9b8;
+}
+
+.relicCursed .relicName {
+  color: #ffc4b8;
+}
+
+.relicDesc {
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--text-2);
+}
+
+.relicCursedTag {
+  margin-top: 2px;
+  font-family: var(--f-11);
+  font-size: 12px;
+  color: #ff9c8c;
+}
+
+/* ── 지니고 가는 블록 ── */
+.gateHand {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: var(--px);
+  padding: 8px 14px 10px;
+  background: rgb(12 9 16 / 0.85);
+  box-shadow: var(--outline), inset 0 0 0 var(--px) #34293f;
+}
+
+.gateHandLabel {
+  font-family: var(--f-11);
+  font-size: 12px;
+  color: #9b8ab0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .gateLight,
+  .gateMist,
+  .keeperEyes i,
+  .speech {
+    animation: none;
+  }
+}

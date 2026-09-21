@@ -1,0 +1,167 @@
+.wrap {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+  width: 100%;
+}
+
+.label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-family: var(--f-11);
+  font-size: 12px;
+  color: var(--text-2);
+  white-space: nowrap;
+}
+
+.track {
+  position: relative;
+  margin: var(--px);
+  background: var(--slot);
+  box-shadow: var(--outline);
+  overflow: hidden;
+}
+
+.fill {
+  height: 100%;
+  box-shadow: inset 0 var(--px) 0 0 rgb(255 255 255 / 0.25), inset 0 calc(var(--px) * -1) 0 0 rgb(0 0 0 / 0.3);
+  transition: width 0.12s steps(3);
+}
+
+.value {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 12px;
+  line-height: 1;
+  color: #fff;
+  white-space: nowrap;
+}
+
+/* ---------- 피격 연출 (impact) ---------- */
+.wrapImpact {
+  /* 부풀거나 튀어나오는 연출이 잘리지 않게 여유를 둔다 */
+  padding: 10px 0 4px;
+  margin: -10px 0 -4px;
+}
+
+.fillImpact {
+  position: relative;
+}
+
+/* 깎인 구간: 밝은 줄무늬가 남았다가 뒤따라 줄어든다 */
+.trail {
+  position: absolute;
+  inset: 0 auto 0 0;
+  background:
+    repeating-linear-gradient(115deg, #fff 0 6px, #ffd7a0 6px 12px);
+  transition: width 0.35s steps(5);
+  animation: trailPulse 0.45s steps(2) infinite;
+}
+
+@keyframes trailPulse {
+  50% { filter: brightness(0.82); }
+}
+
+/* 데미지가 없는 연출용 잔상 */
+.ghost {
+  position: absolute;
+  inset: 0 auto 0 0;
+  background: repeating-linear-gradient(115deg, #fff 0 6px, #ffe9c2 6px 12px);
+  pointer-events: none;
+  animation: ghostFade 0.4s steps(4) forwards;
+}
+
+@keyframes ghostFade {
+  0% { opacity: 0.85; }
+  100% { opacity: 0; }
+}
+
+.hitFlash {
+  position: absolute;
+  inset: 0;
+  background: #fff;
+  pointer-events: none;
+  animation: hpFlash 0.28s steps(3) forwards;
+}
+
+@keyframes hpFlash {
+  0% { opacity: 0.9; }
+  100% { opacity: 0; }
+}
+
+/* 깎인 지점에서 번쩍이는 사선 */
+.hitSlash {
+  position: absolute;
+  top: -6px;
+  bottom: -6px;
+  width: 12px;
+  margin-left: -6px;
+  background: #fff;
+  transform: skewX(-24deg);
+  pointer-events: none;
+  animation: hitSlash 0.35s steps(4) forwards;
+}
+
+@keyframes hitSlash {
+  0% { opacity: 1; transform: skewX(-24deg) scaleX(1.6); }
+  100% { opacity: 0; transform: skewX(-24deg) scaleX(0.4); }
+}
+
+/* 막대 자체가 비스듬히 부풀었다가 제자리로 */
+.hitA { animation: hpHitA 0.36s steps(6); }
+.hitB { animation: hpHitB 0.36s steps(6); }
+
+@keyframes hpHitA {
+  0% { transform: skewX(0) scale(1); }
+  20% { transform: skewX(-9deg) scale(1.06, 1.45) translateX(-5px); filter: brightness(1.6); }
+  45% { transform: skewX(6deg) scale(1.02, 1.2) translateX(4px); filter: brightness(1.2); }
+  70% { transform: skewX(-3deg) scale(1, 0.92); }
+  100% { transform: none; filter: none; }
+}
+
+@keyframes hpHitB {
+  0% { transform: skewX(0) scale(1); }
+  20% { transform: skewX(-9deg) scale(1.06, 1.45) translateX(-5px); filter: brightness(1.6); }
+  45% { transform: skewX(6deg) scale(1.02, 1.2) translateX(4px); filter: brightness(1.2); }
+  70% { transform: skewX(-3deg) scale(1, 0.92); }
+  100% { transform: none; filter: none; }
+}
+
+/* 깎인 지점 위로 뜨는 데미지 숫자 */
+.hitNum {
+  position: absolute;
+  top: 0;
+  z-index: 2;
+  font-family: var(--f-11);
+  font-size: 24px;
+  line-height: 1;
+  color: #fff;
+  text-shadow: 2px 2px 0 var(--danger), 4px 4px 0 var(--ink);
+  white-space: nowrap;
+  pointer-events: none;
+  animation: hitNum 0.8s steps(8) forwards;
+}
+
+@keyframes hitNum {
+  0% { opacity: 0; transform: translate(-50%, 6px) scale(1.8); }
+  15% { opacity: 1; transform: translate(-50%, -2px) scale(1); }
+  70% { opacity: 1; transform: translate(-50%, -14px); }
+  100% { opacity: 0; transform: translate(-50%, -26px); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hitA,
+  .hitB,
+  .ghost,
+  .trail,
+  .hitSlash,
+  .hitNum {
+    animation: none;
+  }
+}
