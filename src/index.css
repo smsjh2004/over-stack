@@ -262,6 +262,7 @@ kbd {
   *::after {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
-    transition-duration: 0.01ms !important;
+    /* 길이만 줄이면 값이 바뀔 때마다 모든 속성에 트랜지션 객체가 생긴다. 아예 끈다. */
+    transition: none !important;
   }
 }

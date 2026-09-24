@@ -19,7 +19,7 @@ const TRAIL_DELAY_MS = 450;
 /** 데미지 숫자가 떠 있는 시간 */
 const HIT_NUM_MS = 800;
 
-export const HpBar: React.FC<Props> = ({ hp, max, color = 'var(--hp)', label, height = 18, impact = false, flashTick = 0 }) => {
+export const HpBar: React.FC<Props> = React.memo(({ hp, max, color = 'var(--hp)', label, height = 18, impact = false, flashTick = 0 }) => {
   const ratio = max > 0 ? Math.max(0, Math.min(1, hp / max)) : 0;
   const [trail, setTrail] = useState(hp);
   const [prevHp, setPrevHp] = useState(hp);
@@ -90,4 +90,4 @@ export const HpBar: React.FC<Props> = ({ hp, max, color = 'var(--hp)', label, he
       )}
     </div>
   );
-};
+});

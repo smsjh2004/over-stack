@@ -256,12 +256,20 @@ export const UpgradeModal: React.FC<{ lang: Language; onClose: () => void }> = (
           <div className={styles.modalIcon} style={{ color: 'var(--gold)' }}><Pix icon={Coins} size={36} /></div>
           <div style={{ flex: 1 }}>
             <h3 id="upgrade-title" className={styles.modalTitle}>{tx(lang, '강화', 'Upgrades')}</h3>
-            <p className={styles.modalMeta}>
-              <span className="num">{gold}G</span>
-              {campFree && tx(lang, ' · 캠프 무료 강화 1회', ' · 1 free campfire upgrade')}
-              {tickets > 0 && tx(lang, ` · 무료 강화권 ${tickets}장`, ` · ${tickets} free ticket(s)`)}
-              {tx(lang, ` · 강화 합계 Lv${total} · ${act}막 보스 권장 Lv${recommended}`, ` · Total Lv${total} · Act ${act} boss needs Lv${recommended}`)}
-            </p>
+            {(campFree || tickets > 0) && (
+              <p className={styles.modalMeta}>
+                {[campFree && tx(lang, '캠프 무료 강화 1회', '1 free campfire upgrade'),
+                  tickets > 0 && tx(lang, `무료 강화권 ${tickets}장`, `${tickets} free ticket(s)`)].filter(Boolean).join(' · ')}
+              </p>
+            )}
+          </div>
+          <div className={styles.upStat}>
+            <span>{tx(lang, '보유 골드', 'Gold')}</span>
+            <b className="num" style={{ color: 'var(--gold)' }}><Pix icon={Coins} size={24} /> {gold}</b>
+          </div>
+          <div className={styles.upStat}>
+            <span>{tx(lang, `강화 합계 · ${act}막 보스 권장 Lv${recommended}`, `Total · Act ${act} boss needs Lv${recommended}`)}</span>
+            <b className="num" style={{ color: total >= recommended ? 'var(--hp)' : 'var(--danger)' }}>Lv {total}</b>
           </div>
           <button className="btn btn-ghost btn-icon" onClick={onClose} aria-label={tx(lang, '닫기', 'Close')}>
             <Pix icon={Close} />

@@ -35,7 +35,7 @@ type Props = {
 };
 
 /** 지금 강화 기준으로 공격별 데미지를 보여주는 표 */
-export const DamageTable: React.FC<Props> = ({ levels, baseLevels, lang, combo = 0, compact }) => {
+export const DamageTable: React.FC<Props> = React.memo(({ levels, baseLevels, lang, combo = 0, compact }) => {
   const comboRate = DAMAGE.COMBO_RATE + baseLevels.COMBO * BASE_EFFECT.COMBO_PER_LEVEL;
   const comboMult = 1 + Math.max(0, combo) * comboRate;
 
@@ -89,4 +89,4 @@ export const DamageTable: React.FC<Props> = ({ levels, baseLevels, lang, combo =
       </ul>
     </div>
   );
-};
+});
