@@ -7,6 +7,7 @@ import { ModeSelect } from './components/Start/ModeSelect';
 import { BoonSelect } from './components/Start/BoonSelect';
 import { StatsScreen } from './components/Start/StatsScreen';
 import { TrainingScreen } from './components/Start/TrainingScreen';
+import { CodexScreen } from './components/Start/CodexScreen';
 import { useGameStore } from './store/useGameStore';
 
 function App() {
@@ -18,6 +19,7 @@ function App() {
       {status === 'SETTINGS' && <SettingsMenu />}
       {status === 'STATS' && <StatsScreen />}
       {status === 'TRAINING' && <TrainingScreen />}
+      {status === 'CODEX' && <CodexScreen />}
       {status === 'MODE' && <ModeSelect />}
       {status === 'BOON' && <BoonSelect />}
       {status === 'DUNGEON' && <DungeonScreen />}

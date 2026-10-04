@@ -8,7 +8,7 @@ import {
   ARCHETYPES, ENRAGE_EXTRA_LINES, ENRAGE_INTERVAL_MULT, MODIFIERS, PHASE2_HP_RATIO, modifierParams, rollAttackLines,
 } from '../../core/battle/encounters';
 import type { Archetype, Encounter } from '../../core/battle/encounters';
-import { DAMAGE, DAMAGE_PER_GARBAGE_LINE, TOP_OUT_DAMAGE_RATIO } from '../../core/battle/damage';
+import { DAMAGE, DAMAGE_PER_GARBAGE_LINE } from '../../core/battle/damage';
 import { GRID_HEIGHT, TOTAL_HEIGHT } from '../../core/constants';
 import { tx } from '../../core/i18n';
 import { uid } from '../../core/random';
@@ -25,6 +25,10 @@ import { BoardCanvas as TetrisBoard, PiecePreview } from './BoardCanvas';
 import { CastScene, ClearFxLayer, FreezeChains, GuardBackdrop, StunOverlay, TimeStopBackdrop } from './SkillFx';
 import { isDangerStack } from '../../core/battle/danger';
 import { DamageTable } from '../common/DamageTable';
+import { trinketEffects } from '../../core/items/effects';
+import { TRINKET_BY_ID } from '../../core/items/trinkets';
+import { TrinketGlyph } from '../common/ItemGlyph';
+import { ItemTip } from '../common/ItemTip';
 import styles from './Battle.module.css';
 
 type Phase = 'INTRO' | 'FIGHT' | 'WIN' | 'LOSE';
@@ -86,6 +90,15 @@ const ARCHETYPE_ICON: Record<Archetype, PixIconType> = {
   REGEN: Heart, FRENZY: Fire, IRONCLAD: Shield, BOMBER: ArrowBarUp,
 };
 
+/** 전투가 이만큼 지날 때마다 낙하가 빨라진다 */
+const GRAVITY_RAMP_EVERY_MS = 20000;
+/** 한 번에 오르는 비율 */
+const GRAVITY_RAMP_STEP = 0.25;
+/** 더는 오르지 않는 한계 (기본의 3배) */
+const GRAVITY_RAMP_MAX = 2;
+/** 낙하 간격이 더는 짧아지지 않는 하한 */
+const GRAVITY_MIN_MS = 120;
+
 /** 재생 유형은 이 시간 동안 맞지 않아야 회복을 시작한다 */
 const REGEN_DELAY_MS = 3000;
 
@@ -112,6 +125,14 @@ const Duel: React.FC<{ encounter: Encounter }> = ({ encounter }) => {
   const baseLevels = useRunStore(s => s.baseLevels);
   const healPlayer = useRunStore(s => s.healPlayer);
   const addGold = useRunStore(s => s.addGold);
+  const trinkets = useRunStore(s => s.trinkets);
+  // 시작 특전이 이 런 내내 걸어 두는 제약들
+  const topOutMult = useRunStore(s => s.topOutMult);
+  const lockHold = useRunStore(s => s.lockHold);
+  const previewLimit = useRunStore(s => s.previewLimit);
+  const gravityMult = useRunStore(s => s.gravityMult);
+  // 지니고 있는 장신구를 한 번만 합쳐 둔다
+  const tr = useMemo(() => trinketEffects(trinkets), [trinkets]);
 
   const params = modifierParams(encounter.act);
   const [phase2, setPhase2] = useState(false);
@@ -255,6 +276,9 @@ const Duel: React.FC<{ encounter: Encounter }> = ({ encounter }) => {
     lang,
     armor: mods.has('ARMOR'),
     tArmor: mods.has('T_ARMOR'),
+    trinkets: tr,
+    playerHpRatio: () => (maxHp > 0 ? hp / maxHp : 1),
+    enemyHpRatio: () => (encounter.maxHp > 0 ? enemyHpRef.current / encounter.maxHp : 1),
     fighting: () => phaseRef.current === 'FIGHT',
     hitEnemy,
     showFlash,
@@ -266,7 +290,7 @@ const Duel: React.FC<{ encounter: Encounter }> = ({ encounter }) => {
     onCast,
     onDrill,
   });
-  const { chargeFrom, guardTopOut, absorbGarbage, tick: skillTick, isFrozen, isStunned, isFrenzied, isReady, activateSkill } = skills;
+  const { chargeFrom, countClear, guardTopOut, absorbGarbage, tick: skillTick, isFrozen, isStunned, isFrenzied, isReady, activateSkill } = skills;
   // 시공 3차 정지 동안에는 세상이 멈춘 듯한 배경을 깐다
   const deepStop = phase === 'FIGHT' && skills.fx.chronoTier >= 3 && now < skills.fx.frozenUntil;
   // 2초 남으면 곧 풀린다는 뜻으로 깜빡인다
@@ -351,6 +375,8 @@ const Duel: React.FC<{ encounter: Encounter }> = ({ encounter }) => {
     const fam = info.pieceType !== 'CURSE' ? FAMILY_OF[info.pieceType] : null;
     if (fam && isReady(fam)) window.setTimeout(() => activateSkill(fam), 0);
     chargeFrom(info);
+    // 장신구가 세는 것들 (T-스핀 횟수, 상쇄 횟수)
+    countClear(info, canceled);
     // 철벽: 줄 제거 데미지를 한 번에 일정량 깎는다
     const armor = arch?.flatArmor ?? 0;
     if (armor > 0 && damage > 0) {
@@ -366,10 +392,12 @@ const Duel: React.FC<{ encounter: Encounter }> = ({ encounter }) => {
       setShieldTick(n => n + 1);
     }
     if (garbageTaken > 0) {
+      // 거울 조각: 맞은 방해줄만큼 적에게 되돌려준다
+      if (tr.garbageThorns > 0) hitEnemy(garbageTaken * tr.garbageThorns);
       setShake(true);
       window.setTimeout(() => setShake(false), 300);
     }
-  }, [lang, pushPopup, hitEnemy, chargeFrom, arch, isReady, activateSkill, showClearFx, isFrenzied, showFlash, changePhase]);
+  }, [lang, pushPopup, hitEnemy, chargeFrom, countClear, arch, isReady, activateSkill, showClearFx, isFrenzied, showFlash, changePhase, tr.garbageThorns]);
 
   const onTopOut = useCallback(() => {
     if (phaseRef.current !== 'FIGHT') return;
@@ -383,20 +411,37 @@ const Duel: React.FC<{ encounter: Encounter }> = ({ encounter }) => {
       showFlash(tx(lang, '불굴의 성채가 충돌을 막았다', 'The Keep held the top out'));
       return;
     }
-    const dmg = Math.round(maxHp * TOP_OUT_DAMAGE_RATIO);
+    // 재가 된 부적은 피해를 줄이고, 유리 심장은 늘린다
+    const dmg = Math.round(maxHp * tr.topOutRatio * topOutMult);
     const left = damagePlayer(dmg);
     setTopOuts(n => n + 1);
     showFlash(tx(lang, `천장 충돌, 체력 -${dmg}`, `Top out, -${dmg} HP`));
     if (left <= 0) changePhase('LOSE');
-  }, [damagePlayer, maxHp, lang, showFlash, changePhase, guardTopOut]);
+  }, [damagePlayer, maxHp, tr.topOutRatio, topOutMult, lang, showFlash, changePhase, guardTopOut]);
+
+  /**
+   * 지금 낙하 간격 (2026-09-30).
+   *
+   * 전투가 길어질수록 블록이 빨리 떨어진다. 오래 끌수록 판이 조여 오게 해서,
+   * 방해줄을 상쇄하며 버티기만 하는 싸움이 끝없이 이어지지 않게 한다.
+   */
+  const fightMs = startedAt > 0 ? Math.max(0, (endedAt || now) - startedAt) : 0;
+  const pressureMul = 1 + Math.min(
+    GRAVITY_RAMP_MAX,
+    GRAVITY_RAMP_STEP * Math.floor(fightMs / GRAVITY_RAMP_EVERY_MS),
+  );
+  const gravityMs = Math.max(
+    GRAVITY_MIN_MS,
+    Math.round((mods.has('HASTE') ? 1000 / params.hasteMul : 1000) / (gravityMult * pressureMul)),
+  );
 
   const onMirror = useCallback(() => showFlash(tx(lang, '거울 반전', 'Mirrored')), [lang, showFlash]);
 
   const tetris = useTetris({
     active: phase === 'FIGHT',
-    gravityMs: mods.has('HASTE') ? Math.round(1000 / params.hasteMul) : 1000,
-    previewCount: mods.has('PREVIEW_LOCK') ? params.previewCount : 5,
-    holdLocked: mods.has('HOLD_LOCK'),
+    gravityMs,
+    previewCount: Math.min(mods.has('PREVIEW_LOCK') ? params.previewCount : 5, previewLimit || 5),
+    holdLocked: mods.has('HOLD_LOCK') || lockHold,
     computeDamage: skills.computeDamage,
     frozen: now < skills.fx.frozenUntil || now < castUntilAt,
     keepCombo: now < skills.fx.frenzyUntil,
@@ -419,19 +464,22 @@ const Duel: React.FC<{ encounter: Encounter }> = ({ encounter }) => {
       : trial === 'SPRINT' ? spec.sprintLines
         : spec.puzzleGoal;
 
+  // 시련 제한 시간. 시련의 징표와 모래시계가 늘려 준다.
+  const trialSeconds = spec.seconds + tr.trialSeconds;
   // 시련에 남은 시간. 다 되면 실패로 끝난다.
   const trialLeft = trial && startedAt > 0
-    ? Math.max(0, spec.seconds - (now - startedAt) / 1000)
+    ? Math.max(0, trialSeconds - (now - startedAt) / 1000)
     : 0;
   useEffect(() => {
     if (!trial || phase !== 'FIGHT' || startedAt === 0) return;
+    // 도중에 시간이 늘어나도 시작 시각을 기준으로 다시 잡는다
     const timer = window.setTimeout(() => {
       if (trialDoneRef.current) return;
       trialDoneRef.current = true;
       changePhase('LOSE');
-    }, spec.seconds * 1000);
+    }, Math.max(0, startedAt + trialSeconds * 1000 - Date.now()));
     return () => clearTimeout(timer);
-  }, [trial, phase, startedAt, spec.seconds, changePhase]);
+  }, [trial, phase, startedAt, trialSeconds, changePhase]);
 
   // 발굴: 시련이 시작되면 방해줄을 깔고 보물을 묻는다
   useEffect(() => {
@@ -737,7 +785,7 @@ const Duel: React.FC<{ encounter: Encounter }> = ({ encounter }) => {
                 {tx(lang, `${progress} / ${trialGoal} · 남은 시간`, `${progress} / ${trialGoal} · time left`)}
               </span>
               <div className={styles.gaugeTrack} aria-hidden="true">
-                <div className={styles.gaugeFill} style={{ transform: `scaleX(${spec.seconds > 0 ? trialLeft / spec.seconds : 0})` }} />
+                <div className={styles.gaugeFill} style={{ transform: `scaleX(${trialSeconds > 0 ? trialLeft / trialSeconds : 0})` }} />
               </div>
               <span className={`${styles.attackTime} tnum`}>{trialLeft.toFixed(1)}s</span>
             </div>
@@ -747,7 +795,7 @@ const Duel: React.FC<{ encounter: Encounter }> = ({ encounter }) => {
           <div className={styles.enemyTitle}>
             <span className={`${styles.kindTag} ${styles[`kind${encounter.kind}`]}`}>{encounter.title ? encounter.title[lang] : KIND_LABEL[encounter.kind][lang]}</span>
             <h1 className={styles.enemyName}>{name}</h1>
-            {encounter.weakened && <span className={styles.weakTag}>{tx(lang, '공명 기습, 체력 -30%', 'Ambushed, HP -30%')}</span>}
+            {encounter.weakened && <span className={styles.weakTag}>{tx(lang, '기습당함, 체력 -30%', 'Ambushed, HP -30%')}</span>}
           </div>
           <HpBar hp={enemyHp} max={encounter.maxHp} color="var(--danger)" height={21} impact flashTick={barFlash} />
           <div className={styles.attackRow}>
@@ -822,6 +870,34 @@ const Duel: React.FC<{ encounter: Encounter }> = ({ encounter }) => {
               )}
             </div>
           )}
+          {trinkets.length > 0 && (
+            <div className={styles.box}>
+              <div className={styles.boxTitle}>{tx(lang, '소지품', 'Items')}</div>
+              {trinkets.length > 0 && (
+                <div className={styles.trinketRow}>
+                  {trinkets.map((id, i) => {
+                    const trinket = TRINKET_BY_ID[id];
+                    if (!trinket) return null;
+                    return (
+                      <ItemTip
+                        key={`${id}-${i}`}
+                        name={trinket.name[lang]}
+                        desc={trinket.desc[lang]}
+                        rarity={trinket.rarity}
+                        cursed={trinket.cursed}
+                        lang={lang}
+                        side="right"
+                      >
+                        <span className={styles.trinketSlot}>
+                          <TrinketGlyph id={id} size={18} />
+                        </span>
+                      </ItemTip>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+          )}
           {(combo > 0 || frenzyLeft > 0) && (
             <div
               key={comboTick}
@@ -847,6 +923,13 @@ const Duel: React.FC<{ encounter: Encounter }> = ({ encounter }) => {
               )}
             </div>
           )}
+          {pressureMul > 1 && phase === 'FIGHT' && (
+            <div className={styles.fxList}>
+              <span className={`${styles.fxChip} ${styles.fxPressure}`}>
+                <Pix icon={ArrowBarUp} size={12} /> {tx(lang, `낙하 가속 x${pressureMul.toFixed(2)}`, `Gravity x${pressureMul.toFixed(2)}`)}
+              </span>
+            </div>
+          )}
           {(fx.shields > 0 || frozenLeft > 0 || stunLeft > 0 || fx.keepGuard > 0) && (
             <div className={styles.fxList}>
               {frozenLeft > 0 && <span className={styles.fxChip}><Pix icon={Snowflake} size={12} /> {tx(lang, '정지', 'Frozen')} {frozenLeft.toFixed(1)}s</span>}
@@ -860,7 +943,7 @@ const Duel: React.FC<{ encounter: Encounter }> = ({ encounter }) => {
           </div>
           <details className={styles.dmgBox} open>
             <summary className={styles.dmgSummary}>{tx(lang, '공격 데미지', 'Attack damage')}</summary>
-            <DamageTable levels={levels} baseLevels={baseLevels} lang={lang} compact />
+            <DamageTable levels={levels} baseLevels={baseLevels} lang={lang} flat={tr.flatDamage} comboBonus={tr.comboRate} perfect={tr.perfectBonus} compact />
           </details>
         </div>
 
@@ -894,9 +977,8 @@ const Duel: React.FC<{ encounter: Encounter }> = ({ encounter }) => {
             grid={tetris.grid}
             activePiece={tetris.activePiece}
             ghostPiece={tetris.ghostPiece}
-            darknessMs={mods.has('DARKNESS') ? params.darknessMs : null}
-            // 시각은 어둠 규칙에서만 쓴다. 그 외에는 고정해서 0.1초마다 판을 다시 그리지 않게 한다.
-            now={mods.has('DARKNESS') ? now : 0}
+            // 시각은 판을 0.1초마다 다시 그리지 않도록 고정해 둔다
+            now={0}
             shake={shake}
             glowActive={phase === 'FIGHT' && readyOf(tetris.activePiece?.type)}
           />

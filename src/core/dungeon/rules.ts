@@ -78,7 +78,7 @@ export type PlacementResult = {
   breached: boolean;
 };
 
-export const applyPlacement = (map: DungeonMap, card: TileCard, cells: PlacementCell[], gateRows: number[]): PlacementResult => {
+export const applyPlacement = (map: DungeonMap, card: TileCard, cells: PlacementCell[], gateRows: number[], extraRadius = 0): PlacementResult => {
   const next = cloneMap(map);
   const markers: PlacementResult['markers'] = [];
   const breached = touchesGate(map, gateRows, cells);
@@ -91,7 +91,7 @@ export const applyPlacement = (map: DungeonMap, card: TileCard, cells: Placement
       target.marker = null;
     }
   }
-  return { map: activate(next), markers, breached };
+  return { map: activate(next, extraRadius), markers, breached };
 };
 
 export const findNewFullColumns = (map: DungeonMap, purified: boolean[]): number[] => {

@@ -33,4 +33,4 @@ export type GameSettings = {
   effects: EffectLevel;
 };
 
-export type GameStatus = 'MENU' | 'SETTINGS' | 'STATS' | 'TRAINING' | 'MODE' | 'BOON' | 'DUNGEON' | 'BATTLE' | 'GAMEOVER' | 'VICTORY';
+export type GameStatus = 'MENU' | 'SETTINGS' | 'STATS' | 'TRAINING' | 'CODEX' | 'MODE' | 'BOON' | 'DUNGEON' | 'BATTLE' | 'GAMEOVER' | 'VICTORY';

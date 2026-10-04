@@ -93,3 +93,80 @@
   gap: 12px;
   align-items: flex-start;
 }
+
+/* ── 자유 연습 ── */
+
+.freeToggle {
+  gap: 8px;
+  height: 30px;
+  padding: 0 12px;
+  font-size: 12px;
+}
+
+.freeStage {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  gap: 16px;
+  align-items: flex-start;
+  justify-content: center;
+  flex-wrap: wrap;
+}
+
+.freeLeft {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  align-items: center;
+}
+
+.freeBar {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+
+.freeSpeed {
+  gap: 6px;
+  height: 26px;
+  padding: 0 10px;
+  font-size: 12px;
+}
+
+.freeSpeedOn {
+  color: var(--ink);
+  background: var(--gold);
+}
+
+.freeBoard {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+}
+
+.freeSide {
+  width: 140px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+/* 마지막으로 지운 줄 이름 (Tetris, T-Spin Double 등) */
+.freeLast {
+  position: absolute;
+  top: 12px;
+  left: 50%;
+  transform: translateX(-50%);
+  font-family: var(--f-11);
+  font-size: 15px;
+  color: var(--gold);
+  text-shadow: 2px 2px 0 var(--ink);
+  pointer-events: none;
+}
+
+/* 설정 패널: 자리가 좁아지면 줄어들되, 판 옆에 계속 붙어 있는다 */
+.freePanel {
+  flex: 1 1 340px;
+  max-width: 520px;
+}

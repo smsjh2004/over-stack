@@ -4,6 +4,8 @@ import { BASE_CAP_ACT, BASE_MAX_LEVEL, MASTERY_LEVEL, MAX_LEVEL, TIER_STEP } fro
 
 /** 메인 화면 아래에 한 줄씩 돌려 보여주는 팁. 수치는 상수에서 가져와 밸런스가 바뀌어도 틀리지 않게 한다. */
 export const TIPS: Localized[] = [
+  { KR: '저주 미노도 홀드할 수 있어요. 당장 놓을 자리가 없으면 넣어 두고 다음 블록부터 쓰세요.', EN: 'Cursed pieces can be held. Stash one when it does not fit and use the next piece.' },
+  { KR: 'NEXT 칸의 물음표가 저주 미노예요. 모양은 내려올 때 정해져요.', EN: 'A question mark in NEXT means a cursed piece. Its shape is decided as it spawns.' },
   { KR: `줄을 지우면 대기 중인 방해줄부터 상쇄돼요. 데미지 ${DAMAGE_PER_GARBAGE_LINE}당 1줄이에요.`, EN: `Clears cancel incoming garbage first: 1 row per ${DAMAGE_PER_GARBAGE_LINE} damage.` },
   { KR: `천장에 닿아도 바로 끝나지 않아요. 최대 체력의 ${TOP_OUT_DAMAGE_RATIO * 100}%를 잃고 판 위쪽 절반이 비워져요.`, EN: `Topping out isn't instant death: you lose ${TOP_OUT_DAMAGE_RATIO * 100}% max HP and the top half clears.` },
   { KR: `콤보 1마다 데미지가 ${DAMAGE.COMBO_RATE * 100}%씩 늘어요. 기본 강화로 더 올릴 수 있어요.`, EN: `Each combo adds ${DAMAGE.COMBO_RATE * 100}% damage. Base upgrades raise it further.` },
@@ -13,7 +15,7 @@ export const TIPS: Localized[] = [
   { KR: '스킬 게이지가 차면 그 계열 블록을 놓는 순간 자동으로 발동돼요. 번쩍이는 블록을 확인하세요.', EN: 'A charged skill fires when you lock a piece of that family. Watch for the flashing piece.' },
   { KR: `기본 강화는 ${BASE_CAP_ACT}막부터 Lv${BASE_MAX_LEVEL}까지 열려요.`, EN: `Base upgrades open up to Lv${BASE_MAX_LEVEL} from Act ${BASE_CAP_ACT}.` },
   { KR: '강화는 턴을 쓰지 않아요. 골드가 모이면 보스 전에 미리 올려 두세요.', EN: 'Upgrading never costs a turn. Spend gold before the boss.' },
-  { KR: '던전에서 세로 열을 가득 채우면 열 공명 보상을 받아요. 여러 열을 한 번에 채우면 더 커져요.', EN: 'Fill a whole column in the dungeon for a resonance reward. Several at once pay more.' },
+  { KR: '던전에서 세로 열을 가득 채우면 보상 뽑기를 해요. 한 번에 여러 줄을 지울수록 좋은 카드가 깔려요.', EN: 'Fill a whole column in the dungeon for a reward draw. More lines at once mean better cards.' },
   { KR: '개척 블록은 R 키나 우클릭으로 돌릴 수 있어요.', EN: 'Rotate dungeon blocks with R or right click.' },
   { KR: '엘리트와 보스는 변형 규칙을 들고 나와요. 전투 전 설명을 꼭 읽어 보세요.', EN: 'Elites and bosses bring rule modifiers. Read the briefing before the fight.' },
   { KR: '보스는 시간이 지나면 광폭화해요. 공격 간격이 절반이 되니 그 전에 끝내세요.', EN: 'Bosses enrage over time and attack twice as fast. Finish before that.' },

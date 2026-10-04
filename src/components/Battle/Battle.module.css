@@ -357,13 +357,48 @@
   text-shadow: 1px 1px 0 var(--ink);
 }
 
+/*
+ * 미리보기 칸. 블록은 가로 세로 가운데에 놓는다.
+ * 4x4 격자에 한 칸 밀어 넣으면 3칸짜리 블록이 반 칸 오른쪽으로 치우친다.
+ * 그래서 블록이 실제로 차지하는 크기만큼만 격자를 만들고, 그 격자를 칸 한가운데에 둔다.
+ */
 .preview {
+  --pcell: 15px;
+  --ppad: 6px;
   align-self: center;
-  display: grid;
-  grid-template-columns: repeat(4, 15px);
-  grid-template-rows: repeat(4, 15px);
-  padding: 6px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: calc(var(--pcell) * 4 + var(--ppad) * 2);
+  height: calc(var(--pcell) * 4 + var(--ppad) * 2);
   background: var(--slot);
+}
+
+.previewGrid {
+  display: grid;
+  grid-template-columns: repeat(var(--pcols), var(--pcell));
+  grid-template-rows: repeat(var(--prows), var(--pcell));
+}
+
+/* 저주 미노: 무엇이 올지 모른다는 뜻으로 물음표를 보여준다 */
+.previewCurse {
+  box-shadow: inset 0 0 0 var(--px) var(--void);
+}
+
+.previewMark {
+  font-family: var(--f-11);
+  font-size: 36px;
+  text-shadow: 0 var(--px) 0 var(--ink);
+  animation: curseMark 1.4s steps(2) infinite alternate;
+}
+
+@keyframes curseMark {
+  from { opacity: 0.6; }
+  to { opacity: 1; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .previewMark { animation: none; }
 }
 
 .nextHidden {
@@ -1217,9 +1252,8 @@
   }
 
   .preview {
-    grid-template-columns: repeat(4, 9px);
-    grid-template-rows: repeat(4, 9px);
-    padding: 3px;
+    --pcell: 9px;
+    --ppad: 3px;
   }
 
   .board {
@@ -2322,4 +2356,29 @@
   font-family: var(--f-11);
   font-size: 12px;
   color: var(--text-2);
+}
+
+/* 소지품: 지니고 있는 장신구 */
+.trinketRow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  padding-top: 6px;
+  border-top: var(--px) solid var(--rose-dark);
+}
+
+.trinketSlot {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  background: var(--panel-2);
+  box-shadow: var(--outline);
+}
+
+/* 전투가 길어져 낙하가 빨라졌다는 표시 */
+.fxPressure {
+  color: var(--accent-light);
+  background: rgb(240 184 74 / 0.22);
 }

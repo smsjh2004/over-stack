@@ -45,6 +45,12 @@
   color: var(--accent);
 }
 
+/* 장신구가 더해 주는 몫은 계열 보너스와 색을 달리한다 */
+.gear {
+  font-style: normal;
+  color: var(--void);
+}
+
 .total {
   font-weight: 400;
   text-align: right;

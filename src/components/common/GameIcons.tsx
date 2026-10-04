@@ -3,6 +3,7 @@ import {
   Alien, ArrowsHorizontal, Backpack, Bug, CircleQuestion, Crown, Eye, EyeOff, Fire, Flag, Hand, Hourglass,
   Anchor, Lock, Moon, Notebook, Potion, Robot, Shield, Skull, Sparkles, Store, Sword, Target, Tools, TrendingUp, TRex,
   Wall, Zap,
+  Bookmark, Box, Clock, Cloud, Coins, Heart, Leaf, Lightbulb, Loader, Map, Reload, Scale, Trophy, Volume,
 } from 'pixelarticons/react';
 import type { EnemyIconId, ModifierId } from '../../core/battle/encounters';
 import type { EventIconId } from '../../core/dungeon/events';
@@ -39,10 +40,14 @@ const ENEMY: Record<EnemyIconId, PixIconType> = {
 
 const EVENT: Record<EventIconId, PixIconType> = {
   spring: Potion, merchant: Backpack, altar: Hand, tablet: Notebook, dojo: TrendingUp,
+  gambler: Trophy, forge: Fire, library: Bookmark, grave: Skull, mushroom: Leaf,
+  mirror: ArrowsHorizontal, beggar: Coins, cage: Lock, statue: Wall, well: Loader,
+  bones: Box, chest: Store, moth: Lightbulb, clock: Clock, seed: Cloud,
+  painter: Map, scale: Scale, drunkard: Heart, echo: Volume, crow: Reload,
 };
 
 const MODIFIER: Record<ModifierId, PixIconType> = {
-  DARKNESS: Moon, PREVIEW_LOCK: EyeOff, HOLD_LOCK: Lock, HASTE: Zap, MIRROR: ArrowsHorizontal, ARMOR: Shield,
+  PREVIEW_LOCK: EyeOff, HOLD_LOCK: Lock, HASTE: Zap, MIRROR: ArrowsHorizontal, ARMOR: Shield,
   STICKY: Anchor, T_ARMOR: Shield, HEX: Skull,
 };
 

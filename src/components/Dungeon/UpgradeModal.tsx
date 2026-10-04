@@ -9,7 +9,7 @@ import {
 } from '../../core/battle/upgrades';
 import type { BaseStat, Family } from '../../core/battle/upgrades';
 import type { PixIconType } from '../common/GameIcons';
-import { useRunStore } from '../../store/useRunStore';
+import { actLabel, useRunStore } from '../../store/useRunStore';
 import { FamilyGlyph, Pix } from '../common/GameIcons';
 import { basePreview, familyPreview } from '../../core/battle/preview';
 import type { DamagePreview } from '../../core/battle/preview';
@@ -85,7 +85,66 @@ const SkillUnlock: React.FC<{ family: Family; tier: number; lang: Language; onCl
   );
 };
 
-const FamilyCard: React.FC<{ family: Family; lang: Language; onAdvance: (family: Family, tier: number) => void }> = ({ family, lang, onAdvance }) => {
+/**
+ * 극의 개방 (2026-09-28).
+ * 가장 먼저 Lv15에 닿은 계열 하나만 Lv20까지 갈 수 있다. 런에 한 번뿐이라 크게 알린다.
+ */
+const MasteryUnlock: React.FC<{ family: Family; lang: Language; onClose: () => void }> = ({ family, lang, onClose }) => {
+  const meta = FAMILY_META[family];
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape' || e.key === 'Enter' || e.key === ' ') {
+        e.preventDefault();
+        onClose();
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [onClose]);
+
+  return (
+    <div
+      className={`${styles.unlockScene} ${styles.masteryScene}`}
+      style={{ '--fam': FAMILY_COLOR[family] } as React.CSSProperties}
+      role="dialog"
+      aria-modal="true"
+      onClick={onClose}
+    >
+      <div className={styles.unlockFlash} aria-hidden="true" />
+      <div className={styles.unlockRays} aria-hidden="true" />
+      <div className={styles.unlockRing} aria-hidden="true" />
+      <div className={styles.unlockBody}>
+        <div className={`${styles.unlockTag} ${styles.masteryTag}`}>{tx(lang, '극의 개방', 'Mastery unlocked')}</div>
+        <div className={styles.unlockGlyph}><FamilyGlyph id={family} size={72} /></div>
+        <div className={styles.unlockWho}>{meta.name[lang]}</div>
+        <div className={styles.unlockName}>{tx(lang, `Lv${MASTERY_LEVEL}까지 열렸다`, `Open to Lv${MASTERY_LEVEL}`)}</div>
+        <p className={styles.unlockDesc}>
+          {tx(lang,
+            `가장 먼저 Lv${MAX_LEVEL}에 닿은 계열이라 이 런에서는 ${meta.name.KR}만 Lv${MASTERY_LEVEL}까지 올릴 수 있어요.`,
+            `${meta.name.EN} reached Lv${MAX_LEVEL} first, so only it can climb to Lv${MASTERY_LEVEL} this run.`)}
+        </p>
+        <p className={styles.unlockHint}>
+          {tx(lang,
+            `다른 계열은 Lv${MAX_LEVEL}에서 멈춰요. 남은 골드를 ${meta.name.KR}에 몰아 주세요.`,
+            `Every other family stops at Lv${MAX_LEVEL}. Pour the rest of your gold into ${meta.name.EN}.`)}
+        </p>
+        <div className={styles.masteryPips} aria-hidden="true">
+          {Array.from({ length: MASTERY_LEVEL - MAX_LEVEL }, (_, i) => (
+            <span key={i} className={styles.masteryPip} style={{ animationDelay: `${i * 90}ms` }} />
+          ))}
+        </div>
+        <button className="btn btn-primary" onClick={onClose}>{tx(lang, '확인', 'Got it')}</button>
+      </div>
+    </div>
+  );
+};
+
+const FamilyCard: React.FC<{
+  family: Family; lang: Language;
+  onAdvance: (family: Family, tier: number) => void;
+  onMastery: (family: Family) => void;
+}> = ({ family, lang, onAdvance, onMastery }) => {
   const level = useRunStore(s => s.levels[family]);
   const levels = useRunStore(s => s.levels);
   const baseLevels = useRunStore(s => s.baseLevels);
@@ -93,13 +152,15 @@ const FamilyCard: React.FC<{ family: Family; lang: Language; onAdvance: (family:
   const upgradeFamily = useRunStore(s => s.upgradeFamily);
   const free = useRunStore(s => s.tickets > 0 || !s.campFreeUsed);
   const mastery = useRunStore(s => s.mastery);
+  // 무한 모드에서는 극의를 따지지 않고 모든 계열이 Lv20까지 간다
+  const endless = useRunStore(s => s.mode === 'ENDLESS');
   const meta = FAMILY_META[family];
   const tier = tierOf(level);
   // 극의를 가진 계열만 Lv20까지 올릴 수 있다
-  const cap = maxLevelFor(family, mastery);
+  const cap = maxLevelFor(family, mastery, endless);
   const maxed = level >= cap;
   // 아직 아무도 Lv15에 닿지 않았으면 이 계열이 극의를 가져갈 수 있다
-  const canClaimMastery = mastery === null && level + 1 >= MAX_LEVEL;
+  const canClaimMastery = !endless && mastery === null && level + 1 >= MAX_LEVEL;
   const cost = maxed ? 0 : upgradeCost(level + 1);
   const nextTierLevel = (tier + 1) * TIER_STEP;
   // 다음 강화가 전직이면 버튼 색을 달리해서 눈에 띄게 한다
@@ -125,10 +186,13 @@ const FamilyCard: React.FC<{ family: Family; lang: Language; onAdvance: (family:
           <span key={i} className={`${styles.pip} ${i < level ? styles.pipOn : ''} ${i >= MAX_LEVEL ? styles.pipMastery : ''}`} />
         ))}
       </div>
-      {mastery === family && (
+      {endless && (
+        <div className={styles.upMastery}>{tx(lang, `무한 모드 · Lv${MASTERY_LEVEL}까지`, `Endless · up to Lv${MASTERY_LEVEL}`)}</div>
+      )}
+      {!endless && mastery === family && (
         <div className={styles.upMastery}>{tx(lang, `극의 개방 · Lv${MASTERY_LEVEL}까지`, `Mastery open · up to Lv${MASTERY_LEVEL}`)}</div>
       )}
-      {mastery !== null && mastery !== family && level >= MAX_LEVEL && (
+      {!endless && mastery !== null && mastery !== family && level >= MAX_LEVEL && (
         <div className={styles.upMasteryLocked}>{tx(lang, `극의는 ${FAMILY_META[mastery].name.KR}이(가) 가져갔어요`, `${FAMILY_META[mastery].name.EN} took the mastery`)}</div>
       )}
       {canClaimMastery && (
@@ -166,8 +230,11 @@ const FamilyCard: React.FC<{ family: Family; lang: Language; onAdvance: (family:
         className={`btn ${!maxed && !advancing && (free || gold >= cost) ? 'btn-primary' : ''} ${styles.upBuy} ${advancing ? styles.upAdvance : free ? styles.upFree : ''}`}
         disabled={maxed || (!free && gold < cost)}
         onClick={() => {
+          const before = useRunStore.getState().mastery;
           if (!upgradeFamily(family)) return;
-          if (advancing) onAdvance(family, (level + 1) / TIER_STEP);
+          // 극의를 막 가져갔으면 전직 안내 대신 극의 안내를 띄운다
+          if (!endless && before === null && useRunStore.getState().mastery === family) onMastery(family);
+          else if (advancing) onAdvance(family, (level + 1) / TIER_STEP);
         }}
       >
         {maxed ? 'MAX' : (
@@ -191,9 +258,10 @@ const BaseCard: React.FC<{ stat: BaseStat; lang: Language }> = ({ stat, lang }) 
   const upgradeBase = useRunStore(s => s.upgradeBase);
   const free = useRunStore(s => s.tickets > 0 || !s.campFreeUsed);
   const act = useRunStore(s => s.act);
+  const endless = useRunStore(s => s.mode === 'ENDLESS');
   const meta = BASE_META[stat];
   // 3막까지는 Lv5에서 멈추고, 4막부터 Lv10까지 열린다
-  const cap = baseCapForAct(act);
+  const cap = baseCapForAct(act, endless);
   const maxed = level >= cap;
   const cost = maxed ? 0 : baseUpgradeCost(level + 1);
   return (
@@ -240,6 +308,9 @@ export const UpgradeModal: React.FC<{ lang: Language; onClose: () => void }> = (
   // 전직으로 열린 스킬 안내
   const [unlock, setUnlock] = useState<{ family: Family; tier: number } | null>(null);
   const showUnlock = useCallback((family: Family, tier: number) => setUnlock({ family, tier }), []);
+  // 극의는 런에 한 번뿐이라 따로 알린다
+  const [mastered, setMastered] = useState<Family | null>(null);
+  const showMastery = useCallback((family: Family) => setMastered(family), []);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -250,7 +321,7 @@ export const UpgradeModal: React.FC<{ lang: Language; onClose: () => void }> = (
   }, [onClose]);
 
   return (
-    <div className={`${styles.overlay} ${styles.overlayTop}`} onClick={e => e.target === e.currentTarget && onClose()}>
+    <div className={`${styles.overlay} ${styles.overlayTop}`}>
       <div className={`${styles.modal} ${styles.modalWide}`} role="dialog" aria-modal="true" aria-labelledby="upgrade-title">
         <div className={styles.modalHead}>
           <div className={styles.modalIcon} style={{ color: 'var(--gold)' }}><Pix icon={Coins} size={36} /></div>
@@ -268,7 +339,7 @@ export const UpgradeModal: React.FC<{ lang: Language; onClose: () => void }> = (
             <b className="num" style={{ color: 'var(--gold)' }}><Pix icon={Coins} size={24} /> {gold}</b>
           </div>
           <div className={styles.upStat}>
-            <span>{tx(lang, `강화 합계 · ${act}막 보스 권장 Lv${recommended}`, `Total · Act ${act} boss needs Lv${recommended}`)}</span>
+            <span>{tx(lang, `강화 합계 · ${actLabel(act, 'KR')} 보스 권장 Lv${recommended}`, `Total · ${actLabel(act, 'EN')} boss needs Lv${recommended}`)}</span>
             <b className="num" style={{ color: total >= recommended ? 'var(--hp)' : 'var(--danger)' }}>Lv {total}</b>
           </div>
           <button className="btn btn-ghost btn-icon" onClick={onClose} aria-label={tx(lang, '닫기', 'Close')}>
@@ -282,7 +353,7 @@ export const UpgradeModal: React.FC<{ lang: Language; onClose: () => void }> = (
         </p>
         <h4 className={styles.upSection}>{tx(lang, '블록 강화', 'Block upgrades')}</h4>
         <div className={styles.upGrid}>
-          {FAMILIES.map(f => <FamilyCard key={f} family={f} lang={lang} onAdvance={showUnlock} />)}
+          {FAMILIES.map(f => <FamilyCard key={f} family={f} lang={lang} onAdvance={showUnlock} onMastery={showMastery} />)}
         </div>
         <h4 className={styles.upSection}>{tx(lang, '기본 강화 (모든 블록 공통)', 'Base upgrades (all blocks)')}</h4>
         <div className={`${styles.upGrid} ${styles.upGridBase}`}>
@@ -290,6 +361,7 @@ export const UpgradeModal: React.FC<{ lang: Language; onClose: () => void }> = (
         </div>
       </div>
       {unlock && <SkillUnlock family={unlock.family} tier={unlock.tier} lang={lang} onClose={() => setUnlock(null)} />}
+      {mastered && <MasteryUnlock family={mastered} lang={lang} onClose={() => setMastered(null)} />}
     </div>
   );
 };

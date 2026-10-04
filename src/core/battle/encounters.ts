@@ -4,15 +4,13 @@ import type { TrialId, TrialPenaltyId } from './trial';
 export type EncounterKind = 'NORMAL' | 'ELITE' | 'BOSS';
 
 export type ModifierId =
-  | 'DARKNESS' | 'PREVIEW_LOCK' | 'HOLD_LOCK' | 'HASTE' | 'MIRROR' | 'ARMOR'
+  | 'PREVIEW_LOCK' | 'HOLD_LOCK' | 'HASTE' | 'MIRROR' | 'ARMOR'
   | 'STICKY' | 'T_ARMOR' | 'HEX';
 
 type L = { KR: string; EN: string };
 
 /** 막별 변형 규칙 수치 (기획안 1-3-2) */
 export type ModifierParams = {
-  /** 어둠: 놓인 블록이 이 시간 뒤 안 보인다 */
-  darknessMs: number;
   /** 예지 봉인: 보이는 미리보기 수 */
   previewCount: number;
   /** 가속: 낙하 속도 배수 */
@@ -23,12 +21,13 @@ export type ModifierParams = {
   hexEvery: number;
 };
 
+// 2026-09-30 강화: 예지 봉인과 가속을 훨씬 매섭게 잡았다
 const PARAMS_BY_ACT: ModifierParams[] = [
-  { darknessMs: 10000, previewCount: 2, hasteMul: 1.5, mirrorMs: [25000, 25000], hexEvery: 10 },
-  { darknessMs: 10000, previewCount: 2, hasteMul: 2.0, mirrorMs: [15000, 20000], hexEvery: 10 },
-  { darknessMs: 10000, previewCount: 1, hasteMul: 2.5, mirrorMs: [10000, 20000], hexEvery: 10 },
-  { darknessMs: 10000, previewCount: 1, hasteMul: 3.0, mirrorMs: [10000, 15000], hexEvery: 10 },
-  { darknessMs: 10000, previewCount: 0, hasteMul: 3.5, mirrorMs: [10000, 10000], hexEvery: 7 },
+  { previewCount: 1, hasteMul: 3.0, mirrorMs: [25000, 25000], hexEvery: 10 },
+  { previewCount: 1, hasteMul: 4.0, mirrorMs: [15000, 20000], hexEvery: 10 },
+  { previewCount: 1, hasteMul: 4.5, mirrorMs: [10000, 20000], hexEvery: 10 },
+  { previewCount: 0, hasteMul: 5.0, mirrorMs: [10000, 15000], hexEvery: 10 },
+  { previewCount: 0, hasteMul: 5.5, mirrorMs: [10000, 10000], hexEvery: 7 },
 ];
 
 export const modifierParams = (act: number): ModifierParams =>
@@ -37,11 +36,11 @@ export const modifierParams = (act: number): ModifierParams =>
 /** 이 막부터 무작위 변형 규칙으로 나올 수 있다 */
 const MODIFIER_FROM_ACT: Record<ModifierId, number> = {
   PREVIEW_LOCK: 1, HOLD_LOCK: 1, HASTE: 1, MIRROR: 1, ARMOR: 1,
-  STICKY: 3, T_ARMOR: 4, HEX: 4, DARKNESS: 5,
+  STICKY: 3, T_ARMOR: 4, HEX: 4,
 };
 
 /** 보스 전용 (엘리트에게는 나오지 않음) */
-const BOSS_ONLY: ModifierId[] = ['T_ARMOR', 'HEX', 'DARKNESS'];
+const BOSS_ONLY: ModifierId[] = ['T_ARMOR', 'HEX'];
 
 /** 함께 나오면 안 되는 조합 */
 const CONFLICTS: [ModifierId, ModifierId][] = [['T_ARMOR', 'ARMOR'], ['T_ARMOR', 'STICKY']];
@@ -49,10 +48,6 @@ const CONFLICTS: [ModifierId, ModifierId][] = [['T_ARMOR', 'ARMOR'], ['T_ARMOR',
 const seconds = (ms: number) => Math.round(ms / 1000);
 
 export const MODIFIERS: Record<ModifierId, { name: L; desc: (p: ModifierParams) => L }> = {
-  DARKNESS: {
-    name: { KR: '어둠', EN: 'Darkness' },
-    desc: p => ({ KR: `놓인 블록이 ${seconds(p.darknessMs)}초 뒤 보이지 않음`, EN: `Placed blocks vanish after ${seconds(p.darknessMs)}s` }),
-  },
   PREVIEW_LOCK: {
     name: { KR: '예지 봉인', EN: 'Blind Sight' },
     desc: p => (p.previewCount > 0
@@ -223,8 +218,11 @@ export const PHASE2_HP_RATIO = 0.5;
 export const ENRAGE_MS_BY_ACT = [180000, 150000, 120000, 90000, 60000];
 
 /** 그 막의 보스가 광폭화하기까지 걸리는 시간 */
-export const enrageMsForAct = (act: number) =>
-  ENRAGE_MS_BY_ACT[Math.max(1, Math.min(act, ENRAGE_MS_BY_ACT.length)) - 1];
+export const enrageMsForAct = (act: number) => {
+  const base = ENRAGE_MS_BY_ACT[Math.max(1, Math.min(act, ENRAGE_MS_BY_ACT.length)) - 1];
+  // 무한 막에서는 보스가 더 빨리 광폭화한다
+  return Math.max(ENDLESS_ENRAGE_MIN, base - ENDLESS_ENRAGE_STEP * endlessTier(act));
+};
 export const ENRAGE_INTERVAL_MULT = 0.5;
 export const ENRAGE_EXTRA_LINES = 2;
 
@@ -306,7 +304,7 @@ const BOSSES: BossDef[][] = [
     b('나선의 마녀', 'Spiral Witch', 'wraith', ['T_ARMOR', 'MIRROR']),
   ],
   [
-    b('공허의 화신', 'Void Incarnate', 'sovereign', ['DARKNESS', 'HASTE', 'HEX'], { phase2: ['MIRROR'] }),
+    b('공허의 화신', 'Void Incarnate', 'sovereign', ['HASTE', 'HEX', 'T_ARMOR'], { phase2: ['MIRROR'] }),
   ],
 ];
 
@@ -329,6 +327,32 @@ const ATTACK_BY_ACT: { interval: number; lines: [number, number] }[] = [
 
 export const WEAKEN_RATIO = 0.7;
 
+/**
+ * 무한 모드 (2026-09-29).
+ *
+ * 정해진 막은 5막에서 끝난다. 그 뒤로는 5막의 자료를 그대로 쓰되,
+ * 막이 하나 지날 때마다 적이 조금씩 더 세진다. 보상도 같이 오르지만 적이 더 가파르다.
+ * 언젠가는 막히는 것이 이 모드의 목적이다.
+ */
+export const ENDLESS_FROM_ACT = 5;
+
+/** 6막이면 1, 7막이면 2. 정해진 막 안에서는 0이다. */
+export const endlessTier = (act: number) => Math.max(0, act - ENDLESS_FROM_ACT);
+
+/** 무한 막마다 적 체력에 더해지는 비율 */
+export const ENDLESS_HP_STEP = 0.35;
+/** 무한 막마다 공격 간격에 곱하는 값 */
+export const ENDLESS_INTERVAL_STEP = 0.95;
+/** 공격 간격이 더는 짧아지지 않는 하한 */
+export const ENDLESS_INTERVAL_MIN = 0.6;
+/** 두 막마다 방해줄이 한 줄 늘어난다 */
+export const ENDLESS_LINES_EVERY = 2;
+/** 무한 막마다 골드에 더해지는 비율 */
+export const ENDLESS_GOLD_STEP = 0.3;
+/** 무한 막의 보스가 광폭화하기까지 줄어드는 시간 */
+export const ENDLESS_ENRAGE_STEP = 5000;
+export const ENDLESS_ENRAGE_MIN = 30000;
+
 /** 스테이지 1당 일반·엘리트 체력 배수 */
 export const STAGE_HP_STEP = 0.22;
 /** 스테이지 1당 공격 간격이 짧아지는 비율 (최대 30%까지) */
@@ -348,6 +372,8 @@ type EncounterOptions = {
   stage?: number;
   hpBonus?: number;
   extraLines?: number;
+  /** 공격 간격에 곱하는 값. 1보다 크면 느려진다. */
+  intervalMul?: number;
   rewardMult?: number;
   title?: { KR: string; EN: string } | null;
   roomNotes?: { KR: string; EN: string }[];
@@ -383,15 +409,20 @@ export const createEncounter = (kind: EncounterKind, act: number, opts: Encounte
       enemy = ELITE_ENEMIES[a];
       interval = Math.round(interval * 0.9);
       lines = [lines[0] + 1, lines[1] + 1];
-      modifiers = rollModifiers(act, a < 2 ? 1 : 2);
+      // 엘리트는 막과 상관없이 변형 규칙 하나만 건다 (2026-09-28)
+      modifiers = rollModifiers(act, 1);
       break;
     case 'BOSS': {
       const boss = pick(BOSSES[a]);
       enemy = { name: boss.name, icon: boss.icon, hp: BOSS_HP[a] };
       interval = Math.round(interval * 0.85);
       lines = [lines[0] + 1, lines[1] + 1];
-      // 보스마다 변형 규칙이 고정이고, 일부는 막 규칙 안에서 무작위로 뽑는다
-      modifiers = boss.random ? rollModifiers(act, boss.random, { bossOnly: true, fixed: boss.mods }) : [...boss.mods];
+      // 보스마다 변형 규칙이 고정이고, 일부는 막 규칙 안에서 무작위로 뽑는다.
+      // 심연에서는 층수만큼 규칙이 하나씩 더 붙는다.
+      const extraMods = (boss.random ?? 0) + endlessTier(act);
+      modifiers = extraMods > 0
+        ? rollModifiers(act, extraMods, { bossOnly: true, fixed: boss.mods })
+        : [...boss.mods];
       phase2Modifiers = boss.phase2 ?? [];
       break;
     }
@@ -410,8 +441,18 @@ export const createEncounter = (kind: EncounterKind, act: number, opts: Encounte
   // 시련에서 저주를 받았으면 다음 전투들에 저주 미노가 섞인다
   if (opts.cursed && !modifiers.includes('HEX')) modifiers = [...modifiers, 'HEX'];
 
+  // 무한 막: 막이 지날수록 체력과 공격이 오르고 간격이 줄어든다
+  const endless = endlessTier(act);
+  if (endless > 0) {
+    hpMul *= 1 + ENDLESS_HP_STEP * endless;
+    interval = Math.round(interval * Math.max(ENDLESS_INTERVAL_MIN, ENDLESS_INTERVAL_STEP ** endless));
+    const add = Math.floor(endless / ENDLESS_LINES_EVERY);
+    if (add > 0) lines = [lines[0] + add, lines[1] + add];
+  }
+
   hpMul *= 1 + (opts.hpBonus ?? 0);
   if (opts.extraLines) lines = [lines[0] + opts.extraLines, lines[1] + opts.extraLines];
+  if (opts.intervalMul) interval = Math.round(interval * opts.intervalMul);
   if (opts.weakened) hpMul *= WEAKEN_RATIO;
 
   return {
@@ -461,7 +502,8 @@ export const STAGE_GOLD_STEP = 0.08;
 
 /** 이 전투가 주는 골드 */
 export const battleGoldFor = (enc: Encounter, grade: BattleGrade) => {
-  const actMult = ACT_GOLD_MULT[Math.max(1, Math.min(enc.act, ACT_GOLD_MULT.length)) - 1];
+  const actMult = ACT_GOLD_MULT[Math.max(1, Math.min(enc.act, ACT_GOLD_MULT.length)) - 1]
+    * (1 + ENDLESS_GOLD_STEP * endlessTier(enc.act));
   const stageMult = 1 + STAGE_GOLD_STEP * Math.max(0, enc.stage - 1);
   return Math.round(GOLD_BY_KIND[enc.kind] * GRADE_MULTIPLIER[grade] * enc.rewardMult * actMult * stageMult);
 };

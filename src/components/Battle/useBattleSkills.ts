@@ -1,12 +1,14 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { ClearInfo, KindCounts } from '../../core/TetrisEngine';
-import { DAMAGE, DAMAGE_PER_GARBAGE_LINE, calcDamage, clearKindOf, familyDamage, lineBase } from '../../core/battle/damage';
+import { DAMAGE_PER_GARBAGE_LINE, calcDamage, clearKindOf, familyDamage, lineBase, perfectBonus } from '../../core/battle/damage';
 import {
   FAMILIES, FAMILY_FOR_KIND, FAMILY_META, FAMILY_OF, isPlacementCharge, skillCharge, tierOf,
 } from '../../core/battle/upgrades';
-import type { BaseLevels, Family, Levels } from '../../core/battle/upgrades';
+import type { BaseLevels, ClearKind, Family, Levels } from '../../core/battle/upgrades';
 import type { Language } from '../../types/game';
 import { TOTAL_HEIGHT } from '../../core/constants';
+import { OPENING_BUFF_MS } from '../../core/items/effects';
+import type { TrinketEffects } from '../../core/items/effects';
 
 /** 스킬 수치 (기획안 3-4). 인덱스는 전직 단계 1~3 */
 const DRILL_ROWS = [0, 4, 8, TOTAL_HEIGHT, TOTAL_HEIGHT];
@@ -69,6 +71,12 @@ type SkillDeps = {
   lang: Language;
   armor: boolean;
   tArmor: boolean;
+  /** 지니고 있는 장신구를 합친 수치 */
+  trinkets: TrinketEffects;
+  /** 내 체력 비율 0~1. 도살자의 앞치마가 쓴다. */
+  playerHpRatio: () => number;
+  /** 적 체력 비율 0~1. 처형인의 낙인이 쓴다. */
+  enemyHpRatio: () => number;
   /** 전투 중일 때만 스킬을 쓸 수 있다 */
   fighting: () => boolean;
   hitEnemy: (damage: number) => void;
@@ -95,6 +103,16 @@ export const useBattleSkills = (deps: SkillDeps) => {
   const fxRef = useRef<SkillFx>(EMPTY_FX);
   const [charges, setChargesState] = useState<Charges>(EMPTY_CHARGES);
   const chargesRef = useRef<Charges>(EMPTY_CHARGES);
+  /** 첫 일격의 반지: 이번 전투에서 아직 한 줄도 지우지 않았는가 */
+  const firstClearRef = useRef(true);
+  /** 흉갑 조각: 이번 전투의 첫 방해줄 공격을 아직 막지 않았는가 */
+  const negateRef = useRef(false);
+  /** 개전 버프가 풀리는 시각 (첫 숨의 부싯돌 계열) */
+  const openingUntil = useRef(0);
+  /** 쌓이는 앙금: 상쇄로 모은 추가 데미지 */
+  const cancelStackRef = useRef(0);
+  /** 휘도는 축: 이번 전투에서 성공한 T-스핀 횟수 */
+  const tspinCountRef = useRef(0);
 
   const setFx = useCallback((patch: Partial<SkillFx>) => {
     fxRef.current = { ...fxRef.current, ...patch };
@@ -106,11 +124,37 @@ export const useBattleSkills = (deps: SkillDeps) => {
     setChargesState(next);
   }, []);
 
+  /** 스킬 하나를 쓰는 데 필요한 게이지. 울림돌이 하나 깎아 준다. */
+  const needOf = useCallback((family: Family) => {
+    const need = skillCharge(family, tierOf(depsRef.current.levels[family]));
+    if (need <= 0) return 0;
+    return Math.max(1, need - depsRef.current.trinkets.chargeCut);
+  }, []);
+
+  /**
+   * 전투가 시작될 때 장신구가 미리 주는 것들.
+   * 방파제는 보호막을, 마중물은 스킬 게이지 절반을 깔아 준다.
+   */
+  useEffect(() => {
+    const tr = depsRef.current.trinkets;
+    negateRef.current = tr.negateFirstGarbage;
+    // 개전 버프는 전투가 시작되는 순간부터 잰다
+    if (tr.openingMult > 1) openingUntil.current = Date.now() + OPENING_BUFF_MS;
+    if (tr.startShields > 0) setFx({ shields: tr.startShields });
+    if (tr.startCharge > 0) {
+      setCharges(Object.fromEntries(
+        FAMILIES.map(f => [f, Math.floor(needOf(f) * tr.startCharge)]),
+      ) as Charges);
+    }
+    // 전투가 시작될 때 한 번만 건다
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   /** 게이지가 가득 찬 계열. 그 계열 블록을 놓으면 스킬이 자동으로 발동한다. */
   const isReady = useCallback((family: Family) => {
-    const need = skillCharge(family, tierOf(depsRef.current.levels[family]));
+    const need = needOf(family);
     return need > 0 && chargesRef.current[family] >= need;
-  }, []);
+  }, [needOf]);
 
   const isFrozen = useCallback((now: number) => now < fxRef.current.frozenUntil, []);
   const isStunned = useCallback((now: number) => now < fxRef.current.stunUntil, []);
@@ -127,27 +171,81 @@ export const useBattleSkills = (deps: SkillDeps) => {
     return mult;
   }, []);
 
+  /**
+   * 장신구가 데미지에 곱하는 값.
+   * 첫 일격은 한 번만 쓰고, 나머지는 조건이 맞을 때마다 걸린다.
+   */
+  const itemMultiplier = useCallback((scoring: boolean) => {
+    const d = depsRef.current;
+    const tr = d.trinkets;
+    let mult = tr.allDamageMult;
+    // 개전 버프: 전투가 막 시작된 동안만 걸린다
+    if (Date.now() < openingUntil.current) mult *= tr.openingMult;
+    if (firstClearRef.current) mult *= tr.firstStrikeMult;
+    if (d.playerHpRatio() < 0.5) mult *= tr.lowHpMult;
+    if (d.enemyHpRatio() < 0.25) mult *= tr.executeMult;
+    if (scoring) firstClearRef.current = false;
+    return mult;
+  }, []);
+
+  /**
+   * 전투 중에 쌓인 몫까지 더한 공격 종류별 추가 데미지.
+   * 상쇄로 모은 앙금은 모든 공격에, 휘도는 축은 T-스핀에만 붙는다.
+   */
+  const extraFlat = useCallback((tr: TrinketEffects): Record<ClearKind, number> => {
+    const stack = cancelStackRef.current;
+    const ramp = tr.tspinRampAt > 0 && tspinCountRef.current >= tr.tspinRampAt ? tr.tspinRampBonus : 0;
+    if (stack === 0 && ramp === 0) return tr.flatDamage;
+    return {
+      SINGLE: tr.flatDamage.SINGLE + stack,
+      DOUBLE: tr.flatDamage.DOUBLE + stack,
+      TRIPLE: tr.flatDamage.TRIPLE + stack,
+      TETRIS: tr.flatDamage.TETRIS + stack,
+      TSPIN: tr.flatDamage.TSPIN + stack + ramp,
+    };
+  }, []);
+
   /** useTetris에 넘기는 데미지 계산 */
   const computeDamage = useCallback((info: ClearInfo) => {
     const now = Date.now();
     const f = fxRef.current;
-    const { levels, baseLevels, armor, tArmor } = depsRef.current;
+    const { levels, baseLevels, armor, tArmor, trinkets } = depsRef.current;
     const forced = now < f.frozenUntil ? CHRONO_FORCE_LINES[f.chronoTier] : null;
     return calcDamage(info, levels, {
       base: baseLevels,
       armor,
       tArmor,
-      multiplier: damageMultiplier(now),
+      flat: extraFlat(trinkets),
+      comboBonus: trinkets.comboRate,
+      perfectBonus: trinkets.perfectBonus,
+      perfectMult: trinkets.perfectMult,
+      multiplier: damageMultiplier(now) * itemMultiplier(info.lines > 0),
       forceTSpinLines: forced ?? undefined,
     });
-  }, [damageMultiplier]);
+  }, [damageMultiplier, extraFlat, itemMultiplier]);
+
+  /**
+   * 줄을 지울 때마다 장신구가 세는 것들을 갱신한다.
+   * T-스핀 횟수는 휘도는 축이, 상쇄 횟수는 쌓이는 앙금과 되받아치는 쐐기가 쓴다.
+   */
+  const countClear = useCallback((info: ClearInfo, canceled: number) => {
+    const tr = depsRef.current.trinkets;
+    if (info.isTSpin && !info.isTSpinMini && info.lines > 0) tspinCountRef.current += 1;
+    if (canceled > 0) {
+      if (tr.cancelStack > 0) {
+        cancelStackRef.current = Math.min(tr.cancelStackMax, cancelStackRef.current + tr.cancelStack);
+      }
+      // 되받아치는 쐐기: 막아 낸 김에 한 대 더 친다
+      if (tr.cancelBonus > 0) depsRef.current.hitEnemy(tr.cancelBonus);
+    }
+  }, []);
 
   /** 그 계열의 게이지를 1 올린다 */
   const addCharge = useCallback((family: Family) => {
-    const need = skillCharge(family, tierOf(depsRef.current.levels[family]));
+    const need = needOf(family);
     if (!need || chargesRef.current[family] >= need) return;
     setCharges({ ...chargesRef.current, [family]: Math.min(need, chargesRef.current[family] + 1) });
-  }, [setCharges]);
+  }, [needOf, setCharges]);
 
   /**
    * 블록을 놓을 때마다 게이지를 채운다.
@@ -170,6 +268,12 @@ export const useBattleSkills = (deps: SkillDeps) => {
   /** 방해줄이 올라오기 직전 보호막으로 막는다. 반격 단계면 막은 만큼 되돌려준다. */
   const absorbGarbage = useCallback((lines: number) => {
     const f = fxRef.current;
+    // 흉갑 조각: 이번 전투의 첫 방해줄 공격은 통째로 막는다
+    if (negateRef.current && lines > 0) {
+      negateRef.current = false;
+      depsRef.current.showFlash(depsRef.current.lang === 'KR' ? '흉갑 조각이 첫 공격을 막았다' : 'Cuirass Plate negated the first attack');
+      return lines;
+    }
     const blocked = Math.min(lines, f.shields);
     if (blocked <= 0) return 0;
     setFx({ shields: f.shields - blocked });
@@ -189,9 +293,11 @@ export const useBattleSkills = (deps: SkillDeps) => {
     const d = depsRef.current;
     if (!d.fighting()) return;
     const tier = tierOf(d.levels[family]);
-    const need = skillCharge(family, tier);
+    const need = needOf(family);
     if (!need || chargesRef.current[family] < need) return;
-    setCharges({ ...chargesRef.current, [family]: 0 });
+    // 잔향의 종: 가끔 게이지를 쓰지 않는다
+    const keep = d.trinkets.keepChargeChance > 0 && Math.random() < d.trinkets.keepChargeChance;
+    if (!keep) setCharges({ ...chargesRef.current, [family]: 0 });
 
     const now = Date.now();
     const f = fxRef.current;
@@ -207,7 +313,7 @@ export const useBattleSkills = (deps: SkillDeps) => {
         d.onDrill?.(rows, tier);
         const hits = tier >= 3 ? DRILL_TIER3_HITS : rows / 4;
         const unit = lineBase(4, false, 0, d.baseLevels) + familyDamage(d.levels, 'TETRIS');
-        const perfect = tier >= 3 ? DAMAGE.PERFECT_CLEAR : 0;
+        const perfect = tier >= 3 ? perfectBonus(d.trinkets.perfectBonus) : 0;
         const dmg = Math.round((unit * hits + perfect) * DRILL_DAMAGE_MULT[tier] * damageMultiplier(now));
         d.hitEnemy(dmg);
         if (tier >= 3) setFx({ stunUntil: now + DRILL_STUN_MS[tier], stunBoost: tier >= 4 });
@@ -248,7 +354,9 @@ export const useBattleSkills = (deps: SkillDeps) => {
         break;
       }
     }
-  }, [damageMultiplier, setCharges, setFx]);
+    // 게이지가 남았으면 바로 알려 준다. 다음 블록으로 한 번 더 쓸 수 있다.
+    if (keep) window.setTimeout(() => d.showFlash(tt('잔향의 종! 게이지가 그대로 남았다', 'Echo Bell! The gauge held')), 600);
+  }, [damageMultiplier, needOf, setCharges, setFx]);
 
   /** 전투 틱마다 호출: 폭주 연격 마무리 */
   const tick = useCallback((now: number) => {
@@ -270,17 +378,17 @@ export const useBattleSkills = (deps: SkillDeps) => {
       if (e.repeat) return;
       // 개발용 치트: F8 = 스킬 게이지 가득
       if (import.meta.env.DEV && e.key === 'F8') {
-        const { levels } = depsRef.current;
-        setCharges(Object.fromEntries(FAMILIES.map(f => [f, skillCharge(f, tierOf(levels[f]))])) as Charges);
+        setCharges(Object.fromEntries(FAMILIES.map(f => [f, needOf(f)])) as Charges);
         return;
       }
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [setCharges]);
+  }, [needOf, setCharges]);
 
   return {
-    fx, charges, computeDamage, chargeFrom, keepCombo, absorbGarbage, guardTopOut,
+    fx, charges, computeDamage, chargeFrom, countClear, keepCombo, absorbGarbage, guardTopOut,
     activateSkill, isReady, tick, isFrozen, isStunned, isFrenzied,
+    needOf, setFx,
   };
 };

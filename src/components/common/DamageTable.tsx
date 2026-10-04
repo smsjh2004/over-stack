@@ -1,5 +1,5 @@
 import React from 'react';
-import { DAMAGE, DAMAGE_PER_GARBAGE_LINE, familyDamage, lineBase } from '../../core/battle/damage';
+import { DAMAGE, DAMAGE_PER_GARBAGE_LINE, familyDamage, lineBase, perfectBonus } from '../../core/battle/damage';
 import { BASE_EFFECT, CLEAR_KIND_NAME, FAMILY_FOR_KIND, FAMILY_META } from '../../core/battle/upgrades';
 import type { BaseLevels, ClearKind, Levels } from '../../core/battle/upgrades';
 import type { Language } from '../../types/game';
@@ -30,13 +30,19 @@ type Props = {
   lang: Language;
   /** 콤보를 곱한 값도 같이 보여준다 */
   combo?: number;
+  /** 장신구가 공격 종류마다 더해 주는 데미지 */
+  flat?: Record<ClearKind, number>;
+  /** 장신구가 더해 주는 콤보 1당 비율 */
+  comboBonus?: number;
+  /** 장신구가 더해 주는 퍼펙트 클리어 보너스 */
+  perfect?: number;
   /** 좁은 자리에서는 계산 과정을 빼고 합계만 보여준다 */
   compact?: boolean;
 };
 
 /** 지금 강화 기준으로 공격별 데미지를 보여주는 표 */
-export const DamageTable: React.FC<Props> = React.memo(({ levels, baseLevels, lang, combo = 0, compact }) => {
-  const comboRate = DAMAGE.COMBO_RATE + baseLevels.COMBO * BASE_EFFECT.COMBO_PER_LEVEL;
+export const DamageTable: React.FC<Props> = React.memo(({ levels, baseLevels, lang, combo = 0, flat, comboBonus = 0, perfect = 0, compact }) => {
+  const comboRate = DAMAGE.COMBO_RATE + baseLevels.COMBO * BASE_EFFECT.COMBO_PER_LEVEL + comboBonus;
   const comboMult = 1 + Math.max(0, combo) * comboRate;
 
   return (
@@ -45,8 +51,10 @@ export const DamageTable: React.FC<Props> = React.memo(({ levels, baseLevels, la
         {rowsFor(lang).map(row => {
           const base = lineBase(row.lines, row.tspin, 0, baseLevels);
           const bonus = familyDamage(levels, row.kind);
+          // 장신구가 이 공격에 더해 주는 몫
+          const gear = flat?.[row.kind] ?? 0;
           const family = FAMILY_META[FAMILY_FOR_KIND[row.kind]].name[lang];
-          const total = Math.round((base + bonus) * comboMult);
+          const total = Math.round((base + bonus + gear) * comboMult);
           return (
             <li key={row.label} className={styles.row}>
               <span className={styles.name}>{row.label}</span>
@@ -54,6 +62,7 @@ export const DamageTable: React.FC<Props> = React.memo(({ levels, baseLevels, la
                 <span className={styles.parts}>
                   {base}
                   {bonus > 0 && <em className={styles.bonus}>+{bonus} {family}</em>}
+                  {gear > 0 && <em className={styles.gear}>+{gear} {tx(lang, '장신구', 'trinket')}</em>}
                 </span>
               )}
               <b className={`${styles.total} num`}>{total}</b>
@@ -75,7 +84,7 @@ export const DamageTable: React.FC<Props> = React.memo(({ levels, baseLevels, la
         )}
         <li hidden={compact}>
           {tx(lang, '퍼펙트 클리어 보너스', 'Perfect clear bonus')}
-          <b className="num">+{DAMAGE.PERFECT_CLEAR}</b>
+          <b className="num">+{perfectBonus(perfect)}</b>
         </li>
         <li hidden={compact}>
           {tx(lang, '방해줄 1줄 상쇄', 'Cancel 1 garbage row')}

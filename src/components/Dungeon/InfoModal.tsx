@@ -7,6 +7,7 @@ import {
   chargeText, familyBonus, maxLevelFor, recommendedLevelForAct, tierOf, totalUpgradeLevel,
 } from '../../core/battle/upgrades';
 import { useRunStore } from '../../store/useRunStore';
+import { trinketEffects } from '../../core/items/effects';
 import { FamilyGlyph, Pix } from '../common/GameIcons';
 import { DamageTable } from '../common/DamageTable';
 import styles from './Dungeon.module.css';
@@ -15,6 +16,10 @@ import styles from './Dungeon.module.css';
 export const InfoModal: React.FC<{ lang: Language; onClose: () => void }> = ({ lang, onClose }) => {
   const levels = useRunStore(s => s.levels);
   const baseLevels = useRunStore(s => s.baseLevels);
+  const trinkets = useRunStore(s => s.trinkets);
+  const endless = useRunStore(s => s.mode === 'ENDLESS');
+  // 지니고 있는 장신구가 더해 주는 몫도 함께 보여준다
+  const gear = trinketEffects(trinkets);
   const gold = useRunStore(s => s.gold);
   const hp = useRunStore(s => s.hp);
   const maxHp = useRunStore(s => s.maxHp);
@@ -33,7 +38,7 @@ export const InfoModal: React.FC<{ lang: Language; onClose: () => void }> = ({ l
   }, [onClose]);
 
   return (
-    <div className={`${styles.overlay} ${styles.overlayTop}`} onClick={e => e.target === e.currentTarget && onClose()}>
+    <div className={`${styles.overlay} ${styles.overlayTop}`}>
       <div className={`${styles.modal} ${styles.modalWide}`} role="dialog" aria-modal="true" aria-labelledby="info-title">
         <div className={styles.modalHead}>
           <div className={styles.modalIcon} style={{ color: 'var(--accent)' }}><Pix icon={Heart} size={36} /></div>
@@ -55,7 +60,14 @@ export const InfoModal: React.FC<{ lang: Language; onClose: () => void }> = ({ l
         </ul>
 
         <h4 className={styles.upSection}>{tx(lang, '지금 공격 데미지', 'Attack damage right now')}</h4>
-        <DamageTable levels={levels} baseLevels={baseLevels} lang={lang} />
+        <DamageTable
+          levels={levels}
+          baseLevels={baseLevels}
+          lang={lang}
+          flat={gear.flatDamage}
+          comboBonus={gear.comboRate}
+          perfect={gear.perfectBonus}
+        />
 
         <h4 className={styles.upSection}>{tx(lang, '블록 강화', 'Block upgrades')}</h4>
         <ul className={styles.infoList}>
@@ -68,7 +80,7 @@ export const InfoModal: React.FC<{ lang: Language; onClose: () => void }> = ({ l
                 <FamilyGlyph id={family} size={24} />
                 <div className={styles.infoName}>
                   <b>{FAMILY_META[family].name[lang]}</b>
-                  <span>Lv {level} / {maxLevelFor(family, mastery)}</span>
+                  <span>Lv {level} / {maxLevelFor(family, mastery, endless)}</span>
                 </div>
                 <div className={styles.infoEffect}>
                   <span>{tx(lang, `${CLEAR_KIND_NAME[kind].KR} +${familyBonus(level)}`, `${CLEAR_KIND_NAME[kind].EN} +${familyBonus(level)}`)}</span>

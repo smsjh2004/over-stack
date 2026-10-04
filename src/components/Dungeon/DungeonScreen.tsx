@@ -1,13 +1,74 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Castle, ChevronDown, Coins, Gear, Heart, Logout, Notes, Reload, User, WarningDiamond, Zap } from 'pixelarticons/react';
 import { useGameStore } from '../../store/useGameStore';
-import { useRunStore } from '../../store/useRunStore';
+import { actLabel, useRunStore } from '../../store/useRunStore';
 import type { LogTone } from '../../store/useRunStore';
 import { getPlacementCells, touchesGate } from '../../core/dungeon/rules';
-import { cheapestUpgrade, countAffordable, recommendedLevelForAct, totalUpgradeLevel } from '../../core/battle/upgrades';
+import { baseCapForAct, cheapestUpgrade, countAffordable, recommendedLevelForAct, totalUpgradeLevel } from '../../core/battle/upgrades';
 import { enrageMsForAct } from '../../core/battle/encounters';
 import type { PlacementError } from '../../core/dungeon/rules';
+import type { Language } from '../../types/game';
 import { tx } from '../../core/i18n';
+import { TIPS } from '../../core/tips';
+import { TRINKET_BY_ID } from '../../core/items/trinkets';
+import { TrinketGlyph } from '../common/ItemGlyph';
+import { ItemTip } from '../common/ItemTip';
+
+/** 고립 연출: 정적 1초, 문구가 떠오르고, 그다음 결과 화면으로 넘어간다 */
+const STRAND_SILENCE_MS = 1000;
+const STRAND_HOLD_MS = 2600;
+
+/** 막 안내가 화면에 머무는 시간 */
+const ACT_INTRO_MS = 2000;
+
+/**
+ * 새 막에 들어서면 막 이름을 크게 띄운다.
+ * 어둠에서 떠올랐다가 다시 어둠으로 가라앉는다.
+ */
+const ActIntro: React.FC<{ act: number; lang: Language }> = ({ act, lang }) => {
+  const endless = useRunStore(s => s.mode === 'ENDLESS');
+  const clearActIntro = useRunStore(s => s.clearActIntro);
+  useEffect(() => {
+    const timer = window.setTimeout(() => clearActIntro(), ACT_INTRO_MS);
+    return () => clearTimeout(timer);
+  }, [clearActIntro]);
+  return (
+    <div className={styles.actIntro} role="status">
+      <div className={styles.actIntroBody}>
+        <b className={styles.actIntroNum}>{actLabel(act, lang)}</b>
+        <span className={styles.actIntroLine}>
+          {endless && act > 5
+            ? tx(lang, '적이 한 단계 더 세졌다', 'The foes grow stronger')
+            : tx(lang, '더 깊은 곳으로 내려간다', 'You descend deeper')}
+        </span>
+      </div>
+    </div>
+  );
+};
+
+/**
+ * 블록이 다 떨어져 더 나아갈 수 없을 때 화면을 덮는다.
+ * 곧바로 결과를 들이밀지 않고, 잠깐 아무 일도 일어나지 않는 시간을 둔다.
+ */
+const StrandedVeil: React.FC<{ lang: Language }> = ({ lang }) => {
+  const endStrandedRun = useRunStore(s => s.endStrandedRun);
+  const [shown, setShown] = useState(false);
+  useEffect(() => {
+    const a = window.setTimeout(() => setShown(true), STRAND_SILENCE_MS);
+    const b = window.setTimeout(() => endStrandedRun(), STRAND_SILENCE_MS + STRAND_HOLD_MS);
+    return () => { clearTimeout(a); clearTimeout(b); };
+  }, [endStrandedRun]);
+  return (
+    <div className={styles.strandVeil} role="alert">
+      {shown && (
+        <div className={styles.strandBody}>
+          <b className={styles.strandTitle}>{tx(lang, '고립되었다', 'Stranded')}</b>
+          <p className={styles.strandLine}>{tx(lang, '더 이상 탐험을 진행할 수 없다.', 'You cannot go any further.')}</p>
+        </div>
+      )}
+    </div>
+  );
+};
 import { HpBar } from '../common/HpBar';
 import { MarkerIcon, Pix } from '../common/GameIcons';
 import { MARKER_META } from '../common/roomMeta';
@@ -48,6 +109,8 @@ export const DungeonScreen: React.FC = () => {
   const [helpOpen, setHelpOpen] = useState(false);
   /** 강화가 부족한 채 관문을 뚫으려 할 때 확인받는 배치 */
   const [pendingBreach, setPendingBreach] = useState<{ cardId: string; rotation: number; r: number; c: number } | null>(null);
+  /** 나가기를 눌렀을 때 한 번 더 확인받는다. 런은 되돌릴 수 없다. */
+  const [confirmQuit, setConfirmQuit] = useState(false);
 
   // 같은 모양·등급의 블록은 한 칸에 묶어 개수로 보여준다. 고르면 그중 하나를 쓴다.
   const stacks = useMemo(() => {
@@ -68,8 +131,11 @@ export const DungeonScreen: React.FC = () => {
   const enrageLimit = Math.round(enrageMsForAct(run.act) / 1000);
   const underLeveled = total < recommended;
   // 강화 유도: 지금 올릴 수 있는 강화 수와 다음 강화까지 모자란 골드
-  const affordable = countAffordable(run.gold, run.levels, run.baseLevels, run.mastery);
-  const goldShort = Math.max(0, cheapestUpgrade(run.levels, run.baseLevels, run.mastery) - run.gold);
+  // 무한 모드는 상한이 더 높아서 살 수 있는 강화 수도 달라진다
+  const endless = run.mode === 'ENDLESS';
+  const baseCap = baseCapForAct(run.act, endless);
+  const affordable = countAffordable(run.gold, run.levels, run.baseLevels, run.mastery, baseCap, endless);
+  const goldShort = Math.max(0, cheapestUpgrade(run.levels, run.baseLevels, run.mastery, baseCap, endless) - run.gold);
   // 캠프에서 강화를 열었으면 강화를 닫을 때 캠프도 같이 떠난다
   const [campAfterUpgrade, setCampAfterUpgrade] = useState<string | null>(null);
   const closeUpgrade = useCallback(() => {
@@ -149,6 +215,10 @@ export const DungeonScreen: React.FC = () => {
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
+      if (confirmQuit) {
+        if (e.key === 'Escape') setConfirmQuit(false);
+        return;
+      }
       if (busy || pendingBreach) return;
       if (upgradeOpen) return;
       // code가 비어 있는 입력(일부 입력기·자동화)도 key로 인식한다. 한글 입력 상태에서는 code가 기준.
@@ -180,9 +250,11 @@ export const DungeonScreen: React.FC = () => {
 
   return (
     <div className={styles.screen}>
+      {run.stranded && <StrandedVeil lang={lang} />}
+      {run.actIntro !== null && <ActIntro act={run.actIntro} lang={lang} />}
       <header className={styles.hud}>
         <div className={styles.actBlock}>
-          <span className={styles.act}>{tx(lang, `${run.act}막`, `Act ${run.act}`)}</span>
+          <span className={styles.act}>{actLabel(run.act, lang)}</span>
           <span className={`${styles.turn} num`}>{tx(lang, `${run.turn}턴`, `Turn ${run.turn}`)}</span>
         </div>
 
@@ -201,11 +273,41 @@ export const DungeonScreen: React.FC = () => {
           <button className="btn btn-ghost btn-icon" onClick={openSettings} aria-label={tx(lang, '설정', 'Settings')}>
             <Pix icon={Gear} />
           </button>
-          <button className="btn btn-ghost btn-icon" onClick={abandonRun} aria-label={tx(lang, '포기하기', 'Give up')}>
+          <button className="btn btn-ghost btn-icon" onClick={() => setConfirmQuit(true)} aria-label={tx(lang, '포기하기', 'Give up')}>
             <Pix icon={Logout} />
           </button>
         </div>
       </header>
+
+      {/* 지니고 있는 장신구. 가리키면 무엇인지 알려 준다. */}
+      {run.trinkets.length > 0 && (
+        <div className={styles.belt}>
+          {run.trinkets.length > 0 && (
+            <div className={styles.beltRow}>
+              <span className={styles.beltLabel}>{tx(lang, '장신구', 'Trinkets')}</span>
+              {run.trinkets.map((id, i) => {
+                const trinket = TRINKET_BY_ID[id];
+                if (!trinket) return null;
+                return (
+                  <ItemTip
+                    key={`${id}-${i}`}
+                    name={trinket.name[lang]}
+                    desc={trinket.desc[lang]}
+                    rarity={trinket.rarity}
+                    cursed={trinket.cursed}
+                    note={trinket.cursed ? tx(lang, '대가가 따르는 물건이에요', 'It takes its due') : undefined}
+                    lang={lang}
+                  >
+                    <span className={`${styles.beltSlot} ${trinket.cursed ? styles.beltCursed : ''}`}>
+                      <TrinketGlyph id={id} size={24} />
+                    </span>
+                  </ItemTip>
+                );
+              })}
+            </div>
+          )}
+        </div>
+      )}
 
       {facility && <FacilityScreen modal={facility} lang={lang} onUpgrade={openUpgradeFromCamp} />}
 
@@ -221,6 +323,7 @@ export const DungeonScreen: React.FC = () => {
               flashCols={bannerVisible && run.banner ? run.banner.cols : []}
               flashKey={bannerId}
               anim={anim}
+              revealed={run.revealed}
               onHover={setHover}
               onCellClick={handleCellClick}
               onRotate={() => rotate(1)}
@@ -240,6 +343,12 @@ export const DungeonScreen: React.FC = () => {
               </div>
             )}
           </div>
+
+          {/* 지도 바로 아래 팁 한 줄. 방을 하나 겪을 때마다 다음 팁으로 바뀐다. */}
+          <p className={styles.tipLine} aria-live="off">
+            <b>TIP</b>
+            <span key={run.tipIndex}>{TIPS[run.tipIndex % TIPS.length][lang]}</span>
+          </p>
 
           <div className={styles.handBar}>
             <div className={styles.hand}>
@@ -372,6 +481,34 @@ export const DungeonScreen: React.FC = () => {
               </button>
               <button className="btn btn-primary" onClick={confirmBreach}>
                 {tx(lang, '그래도 돌파', 'Breach anyway')}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* 나가기 확인. 여기에서 나가면 이 런의 기록은 남지 않는다. */}
+      {confirmQuit && (
+        <div className={`${styles.overlay} ${styles.overlayTop}`}>
+          <div className={`${styles.modal} ${styles.modalNarrow}`} role="alertdialog" aria-modal="true" aria-labelledby="quit-title">
+            <div className={styles.modalHead}>
+              <div className={styles.modalIcon} style={{ color: 'var(--danger)' }}><Pix icon={Logout} size={36} /></div>
+              <div>
+                <h3 id="quit-title" className={styles.modalTitle}>{tx(lang, '탐험을 그만둘까요?', 'Leave the dungeon?')}</h3>
+                <p className={styles.modalMeta}>{tx(lang, `${run.act}막 ${run.turn}턴`, `Act ${run.act}, turn ${run.turn}`)}</p>
+              </div>
+            </div>
+            <p className={styles.modalBody}>
+              {tx(lang,
+                '지금 나가면 이번 런은 여기에서 끝나요. 모은 블록과 강화는 남지 않아요.',
+                'Leaving now ends this run. Your blocks and upgrades will not carry over.')}
+            </p>
+            <div className={styles.modalFooter}>
+              <button className="btn btn-ghost" onClick={() => setConfirmQuit(false)} autoFocus>
+                {tx(lang, '계속하기', 'Keep going')}
+              </button>
+              <button className="btn btn-primary" onClick={abandonRun}>
+                {tx(lang, '나가기', 'Leave')}
               </button>
             </div>
           </div>

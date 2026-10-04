@@ -19,13 +19,15 @@ type Props = {
   flashCols: number[];
   flashKey: string | null;
   anim: PlaceAnim | null;
+  /** 어두운 칸의 표식까지 흐리게 보여준다 (정찰병의 지도) */
+  revealed: boolean;
   onHover: (pos: { r: number; c: number } | null) => void;
   onCellClick: (r: number, c: number) => void;
   onRotate: () => void;
 };
 
 export const DungeonMap: React.FC<Props> = ({
-  map, gateRows, purified, mode, hover, flashCols, flashKey, anim, onHover, onCellClick, onRotate,
+  map, gateRows, purified, mode, hover, flashCols, flashKey, anim, revealed, onHover, onCellClick, onRotate,
 }) => {
   const dropIndex = new Map(anim?.cells.map((p, i) => [`${p.r},${p.c}`, i]) ?? []);
   const triggerAt = new Map(anim?.triggers.map(t => [`${t.r},${t.c}`, t.marker]) ?? []);
@@ -68,6 +70,8 @@ export const DungeonMap: React.FC<Props> = ({
               if (cell.marker) content = <MarkerIcon marker={cell.marker} />;
             } else {
               classes.push(styles.fog);
+              // 지도를 얻었으면 어둠 속 표식도 희미하게 비친다
+              if (revealed && cell.marker) content = <span className={styles.fogMarker}><MarkerIcon marker={cell.marker} /></span>;
             }
 
             if (purified[c]) classes.push(styles.purified);

@@ -35,30 +35,25 @@ type Props = {
   grid: Cell[][];
   activePiece: Piece | null;
   ghostPiece: Piece | null;
-  /** 어둠: 놓인 블록이 이 시간 뒤 안 보인다 (null이면 없음) */
-  darknessMs: number | null;
   now: number;
   shake: boolean;
   /** 조작 중인 블록이 스킬 블록이면 하얗게 번쩍인다 */
   glowActive?: boolean;
 };
 
-type DisplayCell = { color: string; ghost?: boolean; garbage?: boolean; hidden?: boolean; glow?: boolean; bomb?: number; treasure?: boolean };
+type DisplayCell = { color: string; ghost?: boolean; garbage?: boolean; glow?: boolean; bomb?: number; treasure?: boolean };
 
 /** 화면에 그릴 칸 배열을 만든다 */
 const buildDisplay = (
   grid: Cell[][],
   activePiece: Piece | null,
   ghostPiece: Piece | null,
-  darknessMs: number | null,
-  now: number,
   glowActive: boolean,
 ): DisplayCell[][] => {
   const display: DisplayCell[][] = grid.map(row =>
     row.map(cell => {
       if (!cell) return { color: '' };
-      const hidden = darknessMs !== null && cell.kind !== 'GARBAGE' && now - cell.placedAt > darknessMs;
-      return { color: cell.color, garbage: cell.kind === 'GARBAGE' || cell.kind === 'CURSE', hidden, bomb: cell.bomb, treasure: cell.treasure };
+      return { color: cell.color, garbage: cell.kind === 'GARBAGE' || cell.kind === 'CURSE', bomb: cell.bomb, treasure: cell.treasure };
     }),
   );
   const paint = (piece: Piece | null, ghost: boolean) => {
@@ -78,7 +73,7 @@ const buildDisplay = (
 /** 스킬 블록이 번쩍이는 세기 (0~1 사이를 오간다) */
 const glowPhase = (t: number) => (Math.floor(t / 250) % 2 === 0 ? 0 : 1);
 
-export const BoardCanvas: React.FC<Props> = React.memo(({ grid, activePiece, ghostPiece, darknessMs, now, shake, glowActive }) => {
+export const BoardCanvas: React.FC<Props> = React.memo(({ grid, activePiece, ghostPiece, now, shake, glowActive }) => {
   const { gridStyle, gridThickness, gridColor } = useGameStore(s => s.settings);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const wrapRef = useRef<HTMLDivElement>(null);
@@ -86,9 +81,9 @@ export const BoardCanvas: React.FC<Props> = React.memo(({ grid, activePiece, gho
   const syncGlowRef = useRef<() => void>(() => {});
 
   // 그리는 데 필요한 값은 ref에 담아 둔다. 애니메이션 루프가 항상 최신 값을 쓰게 한다.
-  const stateRef = useRef({ grid, activePiece, ghostPiece, darknessMs, now, glowActive, gridStyle, gridThickness, gridColor });
+  const stateRef = useRef({ grid, activePiece, ghostPiece, now, glowActive, gridStyle, gridThickness, gridColor });
   useEffect(() => {
-    stateRef.current = { grid, activePiece, ghostPiece, darknessMs, now, glowActive, gridStyle, gridThickness, gridColor };
+    stateRef.current = { grid, activePiece, ghostPiece, now, glowActive, gridStyle, gridThickness, gridColor };
   });
 
   useEffect(() => {
@@ -133,7 +128,7 @@ export const BoardCanvas: React.FC<Props> = React.memo(({ grid, activePiece, gho
     const draw = (t: number) => {
       resize();
       const s = stateRef.current;
-      const display = buildDisplay(s.grid, s.activePiece, s.ghostPiece, s.darknessMs, s.now, !!s.glowActive);
+      const display = buildDisplay(s.grid, s.activePiece, s.ghostPiece, !!s.glowActive);
       const line = s.gridStyle === 'NONE' || s.gridStyle === 'STANDARD' ? 0 : s.gridThickness;
       const phase = glowPhase(t);
       // 중간에 다른 도형이 beginPath를 부르므로 격자선은 따로 모은다
@@ -148,7 +143,7 @@ export const BoardCanvas: React.FC<Props> = React.memo(({ grid, activePiece, gho
           const px = x * cell;
           const py = y * cell;
           const buffer = y < BUFFER_HEIGHT;
-          const filled = !!c && !!c.color && !c.ghost && !c.hidden;
+          const filled = !!c && !!c.color && !c.ghost;
 
           // 여유 줄은 어둡게 덮고 격자선을 그리지 않는다
           if (buffer) {
@@ -280,7 +275,7 @@ export const BoardCanvas: React.FC<Props> = React.memo(({ grid, activePiece, gho
   useEffect(() => {
     drawRef.current(performance.now());
     syncGlowRef.current();
-  }, [grid, activePiece, ghostPiece, darknessMs, now, glowActive, gridStyle, gridThickness, gridColor]);
+  }, [grid, activePiece, ghostPiece, now, glowActive, gridStyle, gridThickness, gridColor]);
 
   return (
     <div ref={wrapRef} className={`${styles.board} ${shake ? styles.shake : ''}`}>
@@ -289,24 +284,41 @@ export const BoardCanvas: React.FC<Props> = React.memo(({ grid, activePiece, gho
   );
 });
 
-/** 저주 미노는 모양이 소환될 때 정해지므로 미리보기에는 X 모양으로 표시한다 */
-const CURSE_PREVIEW = [[0, 1, 0], [1, 1, 1], [0, 1, 0]];
-
 export const PiecePreview: React.FC<{ type: PieceKind | null; dim?: boolean; glow?: boolean }> = React.memo(({ type, dim, glow }) => {
-  const display = Array.from({ length: 4 }, () => Array(4).fill(0));
-  if (type) {
-    const offset = type === 'I' ? 0 : 1;
-    const shape = type === 'CURSE' ? CURSE_PREVIEW : TETROMINOS[type].shape;
-    shape.forEach((row, y) => row.forEach((v, x) => {
-      if (v && y + offset < 4 && x + offset < 4) display[y + offset][x + offset] = 1;
-    }));
+  // 저주 미노는 모양이 소환될 때 정해진다. 무엇이 올지 모른다는 뜻으로 물음표를 보여준다.
+  if (type === 'CURSE') {
+    return (
+      <div
+        className={`${styles.preview} ${styles.previewCurse} ${glow ? styles.previewGlow : ''}`}
+        style={{ opacity: dim ? 0.3 : 1 }}
+      >
+        <span className={styles.previewMark} style={{ color: CURSE_COLOR }}>?</span>
+      </div>
+    );
   }
-  const color = !type ? 'transparent' : type === 'CURSE' ? CURSE_COLOR : TETROMINOS[type].color;
+  // 빈 줄과 빈 칸을 걷어내, 블록이 실제로 차지하는 크기만 남긴다
+  const shape = type ? TETROMINOS[type].shape : [];
+  const rows = shape.filter(row => row.some(v => v));
+  const first = shape[0] ? shape[0].length : 0;
+  let left = first;
+  let right = -1;
+  rows.forEach(row => row.forEach((v, x) => {
+    if (!v) return;
+    left = Math.min(left, x);
+    right = Math.max(right, x);
+  }));
+  const display = rows.map(row => row.slice(left, right + 1));
+  const color = !type ? 'transparent' : TETROMINOS[type].color;
   return (
     <div className={`${styles.preview} ${glow ? styles.previewGlow : ''}`} style={{ opacity: dim ? 0.3 : 1 }}>
-      {display.flatMap((row, y) => row.map((v, x) => (
-        <div key={`${y}-${x}`} className={v ? styles.previewOn : undefined} style={v ? { backgroundColor: color } : undefined} />
-      )))}
+      <div
+        className={styles.previewGrid}
+        style={{ '--pcols': display[0]?.length ?? 0, '--prows': display.length } as React.CSSProperties}
+      >
+        {display.flatMap((row, y) => row.map((v, x) => (
+          <div key={`${y}-${x}`} className={v ? styles.previewOn : undefined} style={v ? { backgroundColor: color } : undefined} />
+        )))}
+      </div>
     </div>
   );
 });

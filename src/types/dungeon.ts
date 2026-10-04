@@ -1,4 +1,5 @@
 import type { ShapeId } from '../core/dungeon/shapes';
+import type { DrawCard } from '../core/dungeon/lineReward';
 
 /**
  * 맵 칸에 깔린 방 표식. 블록으로 덮으면 발동한다.
@@ -48,17 +49,42 @@ export type RewardOption =
 export type GainItem =
   | { kind: 'CARD'; card: TileCard }
   | { kind: 'TICKET'; count: number }
-  | { kind: 'GOLD'; amount: number };
+  | { kind: 'GOLD'; amount: number }
+  | { kind: 'TRINKET'; id: string };
 
-export type ShopItemId = 'HEAL' | 'RARE_CARD' | 'BIG_CARD';
+/**
+ * 상점 매대 (2026-09-24 개편).
+ * 블록 세 종류, 장신구 두 칸, 포션 두 칸이다.
+ * 장신구는 아직 없어서 빈 칸으로 두고, 포션은 회복약 하나만 실제로 판다.
+ */
+export type ShopItemId =
+  | 'BLOCK_MINO' | 'BLOCK_SMALL' | 'BLOCK_BIG'
+  | 'TRINKET_A' | 'TRINKET_B';
 
 export type DungeonModal =
   | { type: 'REWARD'; id: string; title: string; options: RewardOption[] }
   | { type: 'EVENT'; id: string; eventId: string; outcome?: EventOutcome }
   /** endsTurn: 설치된 시설을 따로 방문했을 때만 나가면서 턴을 소모한다 */
-  | { type: 'SHOP'; id: string; discount: boolean; bought: ShopItemId[]; card: TileCard; bigCard: TileCard; endsTurn: boolean }
+  | {
+      type: 'SHOP'; id: string; discount: boolean; bought: ShopItemId[];
+      minoCard: TileCard; card: TileCard; bigCard: TileCard;
+      /** 이번 상점이 내놓은 장신구 두 개 */
+      trinketIds: string[];
+      endsTurn: boolean;
+    }
   | { type: 'CAMP'; id: string; bonus: boolean; endsTurn: boolean }
-  | { type: 'GAIN'; id: string; title: { KR: string; EN: string }; items: GainItem[] };
+  | { type: 'GAIN'; id: string; title: { KR: string; EN: string }; items: GainItem[] }
+  /** 던전 라인 클리어 보상: 카드 3장 중 하나를 고르는 뽑기. left가 0이 되면 닫힌다. */
+  | {
+      type: 'DRAW'; id: string;
+      /** 한 번에 지운 줄 수 */
+      lines: number;
+      /** 남은 뽑기 횟수 (지금 것 포함) */
+      left: number;
+      /** 전체 뽑기 횟수 */
+      total: number;
+      cards: DrawCard[];
+    };
 
 /** 모달 대신 별도 화면으로 진행하는 방 */
 export type FacilityModal = Extract<DungeonModal, { type: 'SHOP' | 'CAMP' | 'EVENT' }>;
