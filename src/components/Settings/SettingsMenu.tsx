@@ -8,7 +8,12 @@ import { Pix } from '../common/GameIcons';
 
 type TabType = 'CONTROLS' | 'GAME' | 'LANGUAGE' | 'STATS';
 
-const SettingsMenu: React.FC = () => {
+type Props = {
+  /** 다른 화면 안에 끼워 넣는 모드. 전체 화면 틀과 닫기 버튼을 뺀다. */
+  embedded?: boolean;
+};
+
+const SettingsMenu: React.FC<Props> = ({ embedded = false }) => {
   const { settings, updateSettings, closeSettings } = useGameStore();
   const t = TRANSLATIONS[settings.language];
   const [activeTab, setActiveTab] = useState<TabType>('GAME');
@@ -201,14 +206,15 @@ const SettingsMenu: React.FC = () => {
     </div>
   );
 
-  return (
-    <div className={styles.container}>
-      <div className={styles.card}>
+  const card = (
+      <div className={`${styles.card} ${embedded ? styles.embedded : ''}`}>
         <div className={styles.cardHead}>
           <h1 className={styles.title}>{t.settings}</h1>
-          <button className="btn btn-ghost btn-icon" onClick={closeSettings} aria-label={tx(settings.language, '닫기', 'Close')}>
-            <Pix icon={Close} />
-          </button>
+          {!embedded && (
+            <button className="btn btn-ghost btn-icon" onClick={closeSettings} aria-label={tx(settings.language, '닫기', 'Close')}>
+              <Pix icon={Close} />
+            </button>
+          )}
         </div>
         <div className={styles.tabHeader} role="tablist">
           <button role="tab" aria-selected={activeTab === 'GAME'} className={`${styles.tabButton} ${activeTab === 'GAME' ? styles.active : ''}`} onClick={() => setActiveTab('GAME')}>{t.tabGame}</button>
@@ -222,12 +228,15 @@ const SettingsMenu: React.FC = () => {
           {activeTab === 'LANGUAGE' && renderLanguageSettings()}
           {activeTab === 'STATS' && renderStats()}
         </div>
-        <div className={styles.footer}>
-          <button className="btn btn-primary" onClick={closeSettings}>{t.applyReturn}</button>
-        </div>
+        {!embedded && (
+          <div className={styles.footer}>
+            <button className="btn btn-primary" onClick={closeSettings}>{t.applyReturn}</button>
+          </div>
+        )}
       </div>
-    </div>
   );
+
+  return embedded ? card : <div className={styles.container}>{card}</div>;
 };
 
 export default SettingsMenu;

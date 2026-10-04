@@ -2,7 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState, useCallback, useMemo } fr
 import { useGameStore } from '../store/useGameStore';
 import { TetrisEngine } from './TetrisEngine';
 import type { Piece } from './constants';
-import type { PieceKind, TetrominoType } from '../types/tetromino';
+import type { PieceKind } from '../types/tetromino';
 import type { ClearInfo, KindCounts } from './TetrisEngine';
 import { DAMAGE_PER_GARBAGE_LINE } from './battle/damage';
 
@@ -87,7 +87,7 @@ export const useTetris = (options: TetrisOptions) => {
   const [grid, setGrid] = useState(() => engine.grid);
   const [activePiece, setActivePiece] = useState<Piece | null>(null);
   const [nextQueue, setNextQueue] = useState<PieceKind[]>([]);
-  const [holdPiece, setHoldPiece] = useState<TetrominoType | null>(null);
+  const [holdPiece, setHoldPiece] = useState<PieceKind | null>(null);
   const [incoming, setIncoming] = useState(0);
 
   const ghostPiece = useMemo(() => {
@@ -132,7 +132,7 @@ export const useTetris = (options: TetrisOptions) => {
     syncGrid();
   }, [engine, syncGrid]);
 
-  const spawn = useCallback((type?: TetrominoType, isNatural = true) => {
+  const spawn = useCallback((type?: PieceKind, isNatural = true) => {
     const piece = engine.spawnPiece(type, isNatural);
     setNextQueue(engine.getNextFive());
     setHoldPiece(engine.holdPiece);
@@ -231,7 +231,8 @@ export const useTetris = (options: TetrisOptions) => {
   const hold = useCallback(() => {
     const piece = activePieceRef.current;
     // 저주 미노는 홀드할 수 없다
-    if (!piece || piece.type === 'CURSE' || !engine.canHold || optsRef.current.holdLocked) return;
+    if (!piece || optsRef.current.holdLocked) return;
+    if (!engine.canHold) return;
     const nextType = engine.hold(piece.type);
     resetLockTimer();
     spawn(nextType || undefined, false);

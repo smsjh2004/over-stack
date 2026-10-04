@@ -1,7 +1,7 @@
 import { CURSE_COLOR, CURSE_SHAPES, TETROMINOS, GRID_WIDTH, GRID_HEIGHT, BUFFER_HEIGHT, TOTAL_HEIGHT, SRS_KICKS, SRS_KICKS_I } from './constants';
 import { TetrominoGenerator } from './TetrominoGenerator';
 import type { Piece } from './constants';
-import type { PieceKind, TetrominoType } from '../types/tetromino';
+import type { PieceKind } from '../types/tetromino';
 
 export const GARBAGE_COLOR = '#3d4148';
 /** 폭탄 칸 색. 방해줄보다 붉게 해서 바로 눈에 띄게 한다. */
@@ -46,7 +46,7 @@ const countRow = (row: Cell[], into: KindCounts) => {
 export class TetrisEngine {
   grid: Cell[][];
   generator: TetrominoGenerator;
-  holdPiece: TetrominoType | null = null;
+  holdPiece: PieceKind | null = null;
   canHold: boolean = true;
   lastMoveWasRotation: boolean = false;
   lastKickIndex: number = -1;
@@ -73,7 +73,7 @@ export class TetrisEngine {
   /**
    * 새로운 블록을 소환합니다.
    */
-  spawnPiece(type?: TetrominoType, isNatural: boolean = true): Piece {
+  spawnPiece(type?: PieceKind, isNatural: boolean = true): Piece {
     if (isNatural) {
       this.canHold = true;
     }
@@ -82,6 +82,9 @@ export class TetrisEngine {
       this.naturalSpawns += 1;
       if (this.naturalSpawns % this.hexEvery === 0) return this.spawnCurse();
     }
+
+    // 홀드에서 꺼낸 저주 미노는 모양을 다시 뽑아 소환한다
+    if (type === 'CURSE') return this.spawnCurse();
 
     const finalType = type || this.generator.getNextPiece();
 
@@ -118,7 +121,7 @@ export class TetrisEngine {
     };
   }
 
-  hold(currentType: TetrominoType): TetrominoType | null {
+  hold(currentType: PieceKind): PieceKind | null {
     if (!this.canHold) return null;
 
     const prevHold = this.holdPiece;

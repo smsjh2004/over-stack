@@ -41,7 +41,7 @@ const RecentRow: React.FC<{ record: RunRecord; lang: 'KR' | 'EN' }> = ({ record,
     </span>
     <span>{tx(lang, `${record.act}막`, `Act ${record.act}`)}</span>
     <span>{tx(lang, `전투 ${record.battlesWon}`, `${record.battlesWon} fights`)}</span>
-    <span>{tx(lang, `공명 ${record.columnsCleared}`, `${record.columnsCleared} clears`)}</span>
+    <span>{tx(lang, `라인 ${record.columnsCleared}`, `${record.columnsCleared} lines`)}</span>
     <span>{tx(lang, `강화 ${record.upgradeLevel}`, `Lv ${record.upgradeLevel}`)}</span>
     <span>{fmtDuration(record.durationMs, lang)}</span>
     <span className={styles.rowDate}>{fmtDate(record.at)}</span>
@@ -80,7 +80,7 @@ export const StatsScreen: React.FC = () => {
         <Stat label={tx(lang, '가장 깊이 간 막', 'Deepest act')} value={totals.bestAct > 0 ? tx(lang, `${totals.bestAct}막`, `Act ${totals.bestAct}`) : '-'} />
         <Stat label={tx(lang, '최고 강화 합계', 'Best upgrade total')} value={String(totals.bestUpgradeLevel)} />
         <Stat label={tx(lang, '이긴 전투', 'Battles won')} value={String(totals.battlesWon)} />
-        <Stat label={tx(lang, '공명한 열', 'Columns resonated')} value={String(totals.columnsCleared)} />
+        <Stat label={tx(lang, '지운 열', 'Columns cleared')} value={String(totals.columnsCleared)} />
         <Stat label={tx(lang, '놓은 블록', 'Blocks placed')} value={String(totals.turns)} hint={tx(lang, `런당 평균 ${avgTurns}개`, `${avgTurns} per run`)} />
         <Stat label={tx(lang, '천장에 닿은 횟수', 'Top-outs')} value={String(totals.topOuts)} />
         <Stat label={tx(lang, '모은 골드', 'Gold held at the end')} value={String(totals.gold)} />

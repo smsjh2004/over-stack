@@ -1,0 +1,91 @@
+/**
+ * 물건 위에 마우스를 올리면 뜨는 설명 (2026-09-28).
+ *
+ * 브라우저 기본 툴팁은 뜨는 데 1초 가까이 걸리고 게임 화면과 어울리지도 않는다.
+ * 그래서 감싸는 상자 하나와 :hover 규칙만으로 직접 만든다. 자바스크립트를 쓰지 않는다.
+ */
+.wrap {
+  position: relative;
+  display: inline-flex;
+}
+
+.tip {
+  position: absolute;
+  z-index: 60;
+  width: max-content;
+  max-width: 260px;
+  display: none;
+  flex-direction: column;
+  gap: 6px;
+  padding: 10px 12px 12px;
+  text-align: left;
+  pointer-events: none;
+  background: var(--panel);
+  box-shadow: var(--outline), inset 0 0 0 var(--px) var(--rose-dark), var(--drop);
+}
+
+.wrap:hover .tip,
+.wrap:focus-within .tip {
+  display: flex;
+}
+
+/* 붙는 방향. 화면 밖으로 나가지 않는 쪽을 고른다. */
+.down {
+  top: calc(100% + 8px);
+  left: 0;
+}
+
+.up {
+  bottom: calc(100% + 8px);
+  left: 0;
+}
+
+.right {
+  left: calc(100% + 8px);
+  top: 0;
+}
+
+.left {
+  right: calc(100% + 8px);
+  top: 0;
+}
+
+.head {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+}
+
+.name {
+  font-family: var(--f-11);
+  font-size: 12px;
+  color: var(--text);
+}
+
+.rarity {
+  font-family: var(--f-11);
+  font-size: 12px;
+}
+
+.desc {
+  font-family: var(--f-14);
+  font-size: 15px;
+  line-height: 1.5;
+  color: var(--text-2);
+}
+
+.note {
+  font-family: var(--f-11);
+  font-size: 12px;
+  color: var(--text-3);
+}
+
+.hotkey {
+  font-family: var(--f-11);
+  font-size: 12px;
+  color: var(--accent);
+}
+
+.cursed {
+  color: var(--danger);
+}

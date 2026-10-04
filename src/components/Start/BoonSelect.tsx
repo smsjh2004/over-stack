@@ -1,8 +1,13 @@
 import React, { useMemo } from 'react';
-import { Coins, Heart, WarningDiamond, Zap } from 'pixelarticons/react';
+import { Coins, Heart, Skull, WarningDiamond } from 'pixelarticons/react';
 import { useGameStore } from '../../store/useGameStore';
 import { useRunStore } from '../../store/useRunStore';
 import type { Boon } from '../../core/dungeon/boons';
+import { TRINKET_BY_ID } from '../../core/items/trinkets';
+import { TrinketGlyph } from '../common/ItemGlyph';
+import { ItemTip } from '../common/ItemTip';
+import { FAMILY_META } from '../../core/battle/upgrades';
+import type { Family } from '../../core/battle/upgrades';
 import { tx } from '../../core/i18n';
 import { pick } from '../../core/random';
 import { Pix, type PixIconType } from '../common/GameIcons';
@@ -12,8 +17,7 @@ import styles from './Start.module.css';
 
 const BOON_ICON: Record<Boon['id'], PixIconType> = {
   GOLD: Coins,
-  BLOCKS: Zap,
-  TICKET: Zap,
+  WEAK: Skull,
   RISK: WarningDiamond,
 };
 
@@ -25,13 +29,44 @@ const KEEPER_LINES: { KR: string; EN: string }[] = [
   { KR: '값은 치러야 한다. 무엇을 택하겠느냐.', EN: 'Everything has its price. What do you take?' },
 ];
 
-/** 특전 카드에 보여줄 요약 (얻는 것과 잃는 것) */
+/** 특전 카드에 보여줄 요약. 얻는 것을 먼저, 치르는 대가를 뒤에 적는다. */
 const effects = (boon: Boon, lang: 'KR' | 'EN') => {
   const rows: { good: boolean; text: string }[] = [];
-  if (boon.gold) rows.push({ good: true, text: tx(lang, `골드 +${boon.gold}`, `+${boon.gold} gold`) });
-  if (boon.blocks) rows.push({ good: true, text: tx(lang, `블록 +${boon.blocks}개`, `+${boon.blocks} blocks`) });
-  if (boon.tickets) rows.push({ good: true, text: tx(lang, `무료 강화권 +${boon.tickets}장`, `+${boon.tickets} free ticket(s)`) });
-  if (boon.maxHp) rows.push({ good: false, text: tx(lang, `최대 체력 ${boon.maxHp}`, `${boon.maxHp} max HP`) });
+  const add = (good: boolean, KR: string, EN: string) => rows.push({ good, text: tx(lang, KR, EN) });
+
+  if (boon.gold) add(true, `골드 +${boon.gold}`, `+${boon.gold} gold`);
+  if (boon.blocks && boon.blocks > 0) add(true, `블록 +${boon.blocks}개`, `+${boon.blocks} blocks`);
+  if (boon.tickets) add(true, `무료 강화권 +${boon.tickets}장`, `+${boon.tickets} free ticket(s)`);
+  if (boon.trinkets) add(true, `장신구 ${boon.trinkets}개`, `${boon.trinkets} trinket(s)`);
+  if (boon.levels) {
+    for (const [family, lv] of Object.entries(boon.levels)) {
+      const name = FAMILY_META[family as Family].name[lang];
+      add(true, `${name} Lv${lv}로 시작`, `${name} starts at Lv${lv}`);
+    }
+  }
+  if (boon.base) {
+    const lv = Object.values(boon.base)[0] ?? 0;
+    add(true, `기본 강화 전부 Lv${lv}로 시작`, `All base upgrades start at Lv${lv}`);
+  }
+  if (boon.weakFoes) add(true, `처음 적 ${boon.weakFoes}마리 체력 1`, `First ${boon.weakFoes} foes at 1 HP`);
+  if (boon.maxHp && boon.maxHp > 0) add(true, `최대 체력 +${boon.maxHp}`, `+${boon.maxHp} max HP`);
+
+  if (boon.maxHp && boon.maxHp < 0) add(false, `최대 체력 ${boon.maxHp}`, `${boon.maxHp} max HP`);
+  if (boon.hpRatio !== undefined) {
+    add(false,
+      boon.hpRatio <= 0 ? '체력 1로 시작' : `체력 ${Math.round(boon.hpRatio * 100)}%로 시작`,
+      boon.hpRatio <= 0 ? 'Start at 1 HP' : `Start at ${Math.round(boon.hpRatio * 100)}% HP`);
+  }
+  if (boon.blocks && boon.blocks < 0) add(false, `블록 ${boon.blocks}개`, `${boon.blocks} blocks`);
+  if (boon.curse) add(false, `저주 전투 ${boon.curse}번`, `${boon.curse} cursed fights`);
+  if (boon.shopMarkup) add(false, `상점 값 +${Math.round((boon.shopMarkup - 1) * 100)}%`, `Shops cost +${Math.round((boon.shopMarkup - 1) * 100)}%`);
+  if (boon.noCamp) add(false, '캠프파이어 사용 불가', 'Campfires do nothing');
+  if (boon.extraGarbage) add(false, `전투마다 방해줄 +${boon.extraGarbage}`, `+${boon.extraGarbage} garbage every fight`);
+  if (boon.noShopUntilAct) add(false, `${boon.noShopUntilAct - 1}막까지 상점 없음`, `No shops until act ${boon.noShopUntilAct}`);
+  if (boon.topOutMult) add(false, `천장 충돌 피해 ${boon.topOutMult}배`, `Top-out damage x${boon.topOutMult}`);
+  if (boon.lockHold) add(false, '홀드 사용 불가', 'Hold is locked');
+  if (boon.previewLimit) add(false, `다음 블록 ${boon.previewLimit}개만 표시`, `Only ${boon.previewLimit} next pieces`);
+  if (boon.gravityMult) add(false, `낙하 속도 ${boon.gravityMult}배`, `Gravity x${boon.gravityMult}`);
   return rows;
 };
 
@@ -77,7 +112,7 @@ export const BoonSelect: React.FC = () => {
             <span className={styles.relicGlow} aria-hidden="true" />
             <div className={styles.relicArt}>
               <Pix icon={BOON_ICON[boon.id]} size={48} color={boon.id === 'RISK' ? '#ff8f80' : 'var(--gold)'} />
-              {boon.id === 'BLOCKS' && (
+              {!!boon.blocks && boon.blocks > 0 && (
                 <span className={styles.blockPreview}>
                   <TileShape card={makeCard('T')} cell={12} />
                   <TileShape card={makeCard('L')} cell={12} />
@@ -86,6 +121,24 @@ export const BoonSelect: React.FC = () => {
             </div>
             <b className={styles.relicName}>{boon.name[lang]}</b>
             <span className={styles.relicDesc}>{boon.desc[lang]}</span>
+            {/* 정해진 장신구는 그림으로 보여주고, 가리키면 무엇을 하는지 알려 준다 */}
+            {boon.trinket && TRINKET_BY_ID[boon.trinket] && (
+              <span className={styles.relicGear}>
+                <ItemTip
+                  name={TRINKET_BY_ID[boon.trinket].name[lang]}
+                  desc={TRINKET_BY_ID[boon.trinket].desc[lang]}
+                  rarity={TRINKET_BY_ID[boon.trinket].rarity}
+                  cursed={TRINKET_BY_ID[boon.trinket].cursed}
+                  lang={lang}
+                  side="up"
+                >
+                  <span className={styles.relicGearSlot}>
+                    <TrinketGlyph id={boon.trinket} size={24} />
+                  </span>
+                </ItemTip>
+                <b>{TRINKET_BY_ID[boon.trinket].name[lang]}</b>
+              </span>
+            )}
             <ul className={styles.effects}>
               {effects(boon, lang).map((row, n) => (
                 <li key={n} className={row.good ? styles.good : styles.bad}>

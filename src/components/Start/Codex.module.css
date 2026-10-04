@@ -1,0 +1,258 @@
+/* 도감: 펼친 책 한 권. 양피지 두 면에 물건을 늘어놓는다. */
+.screen {
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 20px;
+  padding: 32px 16px 24px;
+}
+
+/* 책등을 가운데 두고 두 면을 붙인다 */
+.book {
+  position: relative;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0;
+  width: min(1000px, 100%);
+  max-height: 78dvh;
+  background: #efe0bd;
+  box-shadow: var(--outline), var(--drop);
+}
+
+.book::before {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 0;
+  bottom: 0;
+  width: 18px;
+  translate: -50% 0;
+  pointer-events: none;
+  background: linear-gradient(90deg, transparent, rgb(120 92 48 / 0.28) 45%, rgb(120 92 48 / 0.28) 55%, transparent);
+}
+
+.page {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 20px 22px 22px;
+  overflow-y: auto;
+  color: var(--parchment-ink, #3a2a16);
+}
+
+.pageRight {
+  border-left: var(--px) solid #d3bf93;
+}
+
+/* ── 탭 ── */
+.tabs {
+  display: flex;
+  gap: 8px;
+}
+
+.tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin: var(--px);
+  padding: 6px 12px 8px;
+  font-family: var(--f-11);
+  font-size: 12px;
+  color: #6b5430;
+  background: #e0cda2;
+  box-shadow: inset 0 0 0 var(--px) #c2a97a;
+}
+
+.tab:hover {
+  filter: brightness(1.05);
+}
+
+.tabOn {
+  color: #2a1d0a;
+  background: #f7ecd4;
+  box-shadow: inset 0 0 0 var(--px) #8a6c3c;
+}
+
+/* ── 왼쪽 면: 고른 물건 ── */
+.detail {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 16px;
+  background: #f7ecd4;
+  box-shadow: inset 0 0 0 var(--px) #d3bf93;
+}
+
+.detailHead {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.detailName {
+  font-family: var(--f-11);
+  font-size: 24px;
+  line-height: 1.2;
+  color: #2a1d0a;
+}
+
+.detailMeta {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 6px;
+}
+
+.rarityTag {
+  padding: 2px 8px 4px;
+  font-family: var(--f-11);
+  font-size: 12px;
+  color: #2a1d0a;
+  background: #e0cda2;
+  box-shadow: inset 0 0 0 var(--px) currentColor;
+}
+
+.costTag {
+  font-size: 15px;
+  color: #8a6c1c;
+}
+
+.detailDesc {
+  font-family: var(--f-14);
+  font-size: 15px;
+  line-height: 1.6;
+  color: #3a2a16;
+}
+
+.detailNotes {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding-left: 14px;
+  font-size: 12px;
+  color: #6b5430;
+}
+
+.cursedNote {
+  color: #8c2a20;
+}
+
+.notice {
+  margin-top: auto;
+  font-size: 12px;
+  line-height: 1.5;
+  color: #7d6743;
+}
+
+/* ── 오른쪽 면: 칸 목록 ── */
+.gridHead {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+}
+
+.bookTitle {
+  font-family: var(--f-11);
+  font-size: 24px;
+  color: #2a1d0a;
+}
+
+.bookCount {
+  font-family: var(--f-11);
+  font-size: 12px;
+  color: #7d6743;
+}
+
+.groups {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.group {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.groupName {
+  font-family: var(--f-11);
+  font-size: 12px;
+  letter-spacing: 2px;
+  color: #7d6743;
+}
+
+.slots {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(46px, 1fr));
+  gap: 6px;
+}
+
+/* 물건 한 칸 */
+.slot {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  aspect-ratio: 1;
+  margin: var(--px);
+  background: #e3d0a6;
+  box-shadow: inset 0 0 0 var(--px) currentColor;
+  transition: transform 0.1s steps(2);
+}
+
+.slot:hover {
+  transform: translateY(-3px);
+}
+
+.slotOn {
+  background: #fff6de;
+  box-shadow: inset 0 0 0 calc(var(--px) * 2) currentColor;
+}
+
+/* ── 문양: 물건마다 다른 도형 ── */
+.sigil {
+  display: block;
+  background: currentColor;
+}
+
+.sigil0 { clip-path: polygon(50% 0, 100% 38%, 82% 100%, 18% 100%, 0 38%); }
+.sigil1 { clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%); }
+.sigil2 { clip-path: polygon(20% 0, 80% 0, 100% 100%, 0 100%); }
+.sigil3 { clip-path: polygon(0 0, 100% 0, 100% 70%, 50% 100%, 0 70%); }
+.sigil4 { clip-path: polygon(50% 0, 90% 20%, 90% 80%, 50% 100%, 10% 80%, 10% 20%); }
+.sigil5 { clip-path: polygon(10% 10%, 90% 10%, 90% 45%, 60% 45%, 60% 90%, 40% 90%, 40% 45%, 10% 45%); }
+
+/* ── 등급 색 ── */
+.rarityCommon { color: #7d6743; }
+.rarityRare { color: #2f6ea8; }
+.rarityEpic { color: #7a3fa8; }
+.rarityLegendary { color: #b8860b; }
+
+.foot {
+  display: flex;
+  gap: 10px;
+}
+
+@media (max-width: 860px) {
+  .book {
+    grid-template-columns: 1fr;
+    max-height: 72dvh;
+  }
+
+  .pageRight {
+    border-left: 0;
+    border-top: var(--px) solid #d3bf93;
+  }
+
+  .book::before {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .slot {
+    transition: none;
+  }
+}

@@ -2,7 +2,7 @@ import React from 'react';
 import { Home, Reload } from 'pixelarticons/react';
 import { Pix } from './common/GameIcons';
 import { useGameStore } from '../store/useGameStore';
-import { useRunStore } from '../store/useRunStore';
+import { actLabel, useRunStore } from '../store/useRunStore';
 import { tx } from '../core/i18n';
 import styles from './EndScreen.module.css';
 
@@ -12,7 +12,7 @@ export const EndScreen: React.FC<{ victory: boolean }> = ({ victory }) => {
   const { act, gold, stats } = useRunStore();
 
   const rows: [string, string | number][] = [
-    [tx(lang, '도달한 막', 'Act reached'), act],
+    [tx(lang, '도달한 막', 'Act reached'), actLabel(act, lang)],
     [tx(lang, '진행한 턴', 'Turns'), stats.turns],
     [tx(lang, '승리한 전투', 'Battles won'), stats.battlesWon],
     [tx(lang, '열 클리어', 'Columns cleared'), stats.columnsCleared],
@@ -29,7 +29,7 @@ export const EndScreen: React.FC<{ victory: boolean }> = ({ victory }) => {
         <p className={styles.sub}>
           {victory
             ? tx(lang, '다섯 막의 보스를 모두 쓰러뜨렸어요.', 'You defeated the bosses of all five acts.')
-            : tx(lang, `${act}막에서 쓰러졌어요. 기록을 보고 다시 도전해 보세요.`, `You fell in act ${act}. Check the numbers and try again.`)}
+            : tx(lang, `${actLabel(act, 'KR')}에서 쓰러졌어요. 기록을 보고 다시 도전해 보세요.`, `You fell in ${actLabel(act, 'EN')}. Check the numbers and try again.`)}
         </p>
       </header>
 

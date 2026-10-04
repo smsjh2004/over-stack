@@ -44,9 +44,12 @@ export const MAX_LEVEL = 15;
  */
 export const MASTERY_LEVEL = 20;
 
-/** 그 계열이 이 런에서 올릴 수 있는 상한 */
-export const maxLevelFor = (family: Family, mastery: Family | null) =>
-  (mastery === family ? MASTERY_LEVEL : MAX_LEVEL);
+/**
+ * 그 계열이 이 런에서 올릴 수 있는 상한.
+ * 무한 모드에서는 극의를 따지지 않고 모든 계열이 Lv20까지 간다.
+ */
+export const maxLevelFor = (family: Family, mastery: Family | null, endless = false) =>
+  (endless || mastery === family ? MASTERY_LEVEL : MAX_LEVEL);
 /** 5레벨마다 전직 */
 export const TIER_STEP = 5;
 
@@ -114,8 +117,15 @@ export const totalUpgradeLevel = (levels: Levels, base: BaseLevels) =>
 // 4막부터 기본 강화 상한이 Lv10으로 열려서 4·5막 권장치를 함께 올렸다
 export const RECOMMENDED_TOTAL_LEVEL = [8, 18, 32, 54, 72];
 
-export const recommendedLevelForAct = (act: number) =>
-  RECOMMENDED_TOTAL_LEVEL[Math.max(1, Math.min(act, RECOMMENDED_TOTAL_LEVEL.length)) - 1];
+/** 무한 막에서 한 막마다 오르는 권장 강화 합계 */
+export const ENDLESS_RECOMMEND_STEP = 12;
+
+export const recommendedLevelForAct = (act: number) => {
+  const last = RECOMMENDED_TOTAL_LEVEL.length;
+  const base = RECOMMENDED_TOTAL_LEVEL[Math.max(1, Math.min(act, last)) - 1];
+  // 정해진 막을 넘어서면 권장치도 계속 오른다
+  return base + ENDLESS_RECOMMEND_STEP * Math.max(0, act - last);
+};
 
 /**
  * 기본 강화: 블록 계열과 상관없이 줄 제거 데미지 자체를 올린다.
@@ -134,14 +144,23 @@ export const emptyBaseLevels = (): BaseLevels => ({ SINGLE: 0, MULTI: 0, TSPIN: 
 
 export const BASE_MAX_LEVEL = 10;
 
+/** 무한 모드의 기본 강화 상한 */
+export const ENDLESS_BASE_MAX_LEVEL = 30;
+
 /** 3막까지의 기본 강화 상한. 4막에 들어가면 BASE_MAX_LEVEL까지 열린다. */
 export const BASE_SOFT_CAP = 5;
 
 /** 상한이 열리는 막 */
 export const BASE_CAP_ACT = 4;
 
-/** 그 막에서 올릴 수 있는 기본 강화 상한 */
-export const baseCapForAct = (act: number) => (act >= BASE_CAP_ACT ? BASE_MAX_LEVEL : BASE_SOFT_CAP);
+/**
+ * 그 막에서 올릴 수 있는 기본 강화 상한.
+ * 무한 모드에서는 4막부터 Lv30까지 열린다.
+ */
+export const baseCapForAct = (act: number, endless = false) => {
+  if (act < BASE_CAP_ACT) return BASE_SOFT_CAP;
+  return endless ? ENDLESS_BASE_MAX_LEVEL : BASE_MAX_LEVEL;
+};
 
 /**
  * 기본 강화 비용 (2026-09-21 인상): 40 → 80 → 120 → 180 → 240 → 320 → 400 → 500 → 600 → 720
@@ -190,25 +209,52 @@ export const BASE_DAMAGE = {
   ],
 };
 
-/** 기본 강화 레벨을 표 범위 안으로 맞춘다 */
-export const baseLv = (level = 0) => Math.min(Math.max(level, 0), BASE_MAX_LEVEL);
+/** 퍼펙트 클리어 기본 보너스 데미지. 장신구로만 더 올린다. */
+export const PERFECT_CLEAR_BONUS = 10;
+
+/** 기본 강화 레벨을 쓸 수 있는 범위 안으로 맞춘다 */
+export const baseLv = (level = 0) => Math.min(Math.max(level, 0), ENDLESS_BASE_MAX_LEVEL);
+
+/**
+ * 표에 없는 레벨의 데미지 (2026-09-29).
+ * 무한 모드는 기본 강화가 Lv30까지 열린다. 표는 Lv10까지만 있으므로,
+ * 그 뒤로는 마지막 두 레벨의 증가폭을 그대로 이어 간다.
+ */
+const extend = (table: number[], level: number) => {
+  const last = table.length - 1;
+  if (level <= last) return table[Math.max(0, level)];
+  return table[last] + (table[last] - table[last - 1]) * (level - last);
+};
+
+const extendRow = (table: number[][], level: number): number[] => {
+  const last = table.length - 1;
+  if (level <= last) return table[Math.max(0, level)];
+  return table[last].map((v, i) => v + (v - table[last - 1][i]) * (level - last));
+};
+
+/** 강화 레벨에 맞는 싱글 데미지 */
+export const singleDamage = (level = 0) => extend(BASE_DAMAGE.SINGLE, baseLv(level));
+/** 강화 레벨에 맞는 [더블, 트리플, 테트리스] 데미지 */
+export const multiDamage = (level = 0) => extendRow(BASE_DAMAGE.MULTI, baseLv(level));
+/** 강화 레벨에 맞는 T-스핀 [싱글, 더블, 트리플] 데미지 */
+export const tspinDamage = (level = 0) => extendRow(BASE_DAMAGE.TSPIN, baseLv(level));
 
 export const BASE_META: Record<BaseStat, { name: L; desc: (level: number) => L }> = {
   SINGLE: {
     name: { KR: '싱글 강화', EN: 'Single Up' },
-    desc: lv => ({ KR: `싱글 데미지 ${BASE_DAMAGE.SINGLE[baseLv(lv)]}`, EN: `Single damage ${BASE_DAMAGE.SINGLE[baseLv(lv)]}` }),
+    desc: lv => ({ KR: `싱글 데미지 ${singleDamage(lv)}`, EN: `Single damage ${singleDamage(lv)}` }),
   },
   MULTI: {
     name: { KR: '다중 줄 강화', EN: 'Multi-line Up' },
     desc: lv => {
-      const [d2, d3, d4] = BASE_DAMAGE.MULTI[baseLv(lv)];
+      const [d2, d3, d4] = multiDamage(lv);
       return { KR: `더블 ${d2} · 트리플 ${d3} · 테트리스 ${d4}`, EN: `Double ${d2} · Triple ${d3} · Tetris ${d4}` };
     },
   },
   TSPIN: {
     name: { KR: 'T-스핀 강화', EN: 'T-Spin Up' },
     desc: lv => {
-      const [t1, t2, t3] = BASE_DAMAGE.TSPIN[baseLv(lv)];
+      const [t1, t2, t3] = tspinDamage(lv);
       return { KR: `T-스핀 싱글 ${t1} · 더블 ${t2} · 트리플 ${t3}`, EN: `T-Spin single ${t1} · double ${t2} · triple ${t3}` };
     },
   },
@@ -344,12 +390,12 @@ export const FAMILY_META: Record<Family, {
 };
 
 /** 지금 골드로 바로 올릴 수 있는 강화 수 (블록 계열 + 기본 강화) */
-export const countAffordable = (gold: number, levels: Levels, base: BaseLevels, mastery: Family | null = null) =>
-  FAMILIES.filter(f => levels[f] < maxLevelFor(f, mastery) && upgradeCost(levels[f] + 1) <= gold).length
-  + BASE_STATS.filter(s => base[s] < BASE_MAX_LEVEL && baseUpgradeCost(base[s] + 1) <= gold).length;
+export const countAffordable = (gold: number, levels: Levels, base: BaseLevels, mastery: Family | null = null, baseCap = BASE_MAX_LEVEL, endless = false) =>
+  FAMILIES.filter(f => levels[f] < maxLevelFor(f, mastery, endless) && upgradeCost(levels[f] + 1) <= gold).length
+  + BASE_STATS.filter(s => base[s] < baseCap && baseUpgradeCost(base[s] + 1) <= gold).length;
 
 /** 가장 싼 다음 강화 비용 (모두 최대면 Infinity) */
-export const cheapestUpgrade = (levels: Levels, base: BaseLevels, mastery: Family | null = null) => Math.min(
-  ...FAMILIES.filter(f => levels[f] < maxLevelFor(f, mastery)).map(f => upgradeCost(levels[f] + 1)),
-  ...BASE_STATS.filter(s => base[s] < BASE_MAX_LEVEL).map(s => baseUpgradeCost(base[s] + 1)),
+export const cheapestUpgrade = (levels: Levels, base: BaseLevels, mastery: Family | null = null, baseCap = BASE_MAX_LEVEL, endless = false) => Math.min(
+  ...FAMILIES.filter(f => levels[f] < maxLevelFor(f, mastery, endless)).map(f => upgradeCost(levels[f] + 1)),
+  ...BASE_STATS.filter(s => base[s] < baseCap).map(s => baseUpgradeCost(base[s] + 1)),
 );

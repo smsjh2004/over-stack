@@ -1,19 +1,22 @@
 import React, { useEffect, useState } from 'react';
 import { Coins, Gift, Heart, Zap } from 'pixelarticons/react';
 import type { DungeonModal, GainItem, RewardOption } from '../../types/dungeon';
+import { TRINKET_BY_ID } from '../../core/items/trinkets';
+import { TrinketGlyph } from '../common/ItemGlyph';
 import type { Language } from '../../types/game';
 import { tx } from '../../core/i18n';
 import { useRunStore } from '../../store/useRunStore';
-import { countAffordable } from '../../core/battle/upgrades';
+import { DrawScene } from './DrawScene';
+import { baseCapForAct, countAffordable } from '../../core/battle/upgrades';
 import { Pix } from '../common/GameIcons';
 import { cardLabel } from '../common/roomMeta';
 import { TileShape } from './TileCardView';
 import styles from './Dungeon.module.css';
 
 const REWARD_TITLES: Record<string, [string, string]> = {
-  'LINE CLEAR': ['공명 보상', 'Resonance reward'],
-  DOUBLE: ['더블 공명 보상', 'Double resonance'],
-  TRIPLE: ['트리플 공명 보상', 'Triple resonance'],
+  'LINE CLEAR': ['라인 클리어', 'Line clear'],
+  DOUBLE: ['더블 라인 클리어', 'Double line clear'],
+  TRIPLE: ['트리플 라인 클리어', 'Triple line clear'],
   TETRIS: ['테트리스 보상', 'Tetris reward'],
   'PERFECT CLEAR': ['퍼펙트 클리어 보상', 'Perfect clear reward'],
 };
@@ -90,13 +93,27 @@ const GainBody: React.FC<{ item: GainItem; lang: Language }> = ({ item, lang }) 
           <div className={styles.optionDesc}>{tx(lang, '골드 없이 강화 1회', 'One upgrade without gold')}</div>
         </>
       );
+    case 'TRINKET': {
+      const trinket = TRINKET_BY_ID[item.id];
+      if (!trinket) return null;
+      return (
+        <>
+          <div className={styles.optionVisual}><TrinketGlyph id={item.id} size={48} /></div>
+          <div className={styles.optionTitle}>{trinket.name[lang]}</div>
+          <div className={styles.optionDesc}>{trinket.desc[lang]}</div>
+        </>
+      );
+    }
   }
 };
 
 export const DungeonModals: React.FC<{ lang: Language; onUpgrade: () => void }> = ({ lang, onUpgrade }) => {
   const modal: DungeonModal | undefined = useRunStore(s => s.modals[0]);
   const { chooseReward, dismissModal } = useRunStore.getState();
-  const affordable = useRunStore(s => countAffordable(s.gold, s.levels, s.baseLevels, s.mastery));
+  const affordable = useRunStore(s => countAffordable(
+    s.gold, s.levels, s.baseLevels, s.mastery,
+    baseCapForAct(s.act, s.mode === 'ENDLESS'), s.mode === 'ENDLESS',
+  ));
 
   // 획득 알림은 Enter / Space로도 닫는다
   const gainId = modal?.type === 'GAIN' ? modal.id : null;
@@ -135,6 +152,9 @@ export const DungeonModals: React.FC<{ lang: Language; onUpgrade: () => void }> 
   }, [gainId, locked, dismissModal, affordable, onUpgrade]);
 
   if (!modal) return null;
+
+  // 던전 라인 클리어 보상은 따로 만든 뽑기 화면을 쓴다
+  if (modal.type === 'DRAW') return <DrawScene modal={modal} lang={lang} />;
 
   if (modal.type === 'GAIN') {
     return (

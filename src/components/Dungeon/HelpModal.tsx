@@ -96,7 +96,7 @@ const pagesFor = (lang: Language): Page[] => [
     ],
   },
   {
-    title: ['열 공명', 'Column resonance'],
+    title: ['던전 라인 클리어 보상', 'Line clear rewards'],
     art: <MiniGrid rows={[
       '..#  ....',
       '. #+ .M..',
@@ -104,12 +104,13 @@ const pagesFor = (lang: Language): Page[] => [
       '. #+  ...',
       '..#+ ....',
     ]} />,
-    caption: ['세로 한 줄이 블록으로 모두 차면 공명이 일어나요.', 'Filling a whole column makes it resonate.'],
+    caption: ['세로 한 줄이 블록으로 모두 차면 그 줄이 지워져요.', 'Filling a whole column clears it.'],
     points: [
-      ['공명하면 골드와 블록을 바로 받아요. 1열은 골드 30~50, 4열은 200~260이에요. 체력 회복은 캠프파이어에서만 해요.', 'Resonance instantly gives gold and blocks: 30-50 gold for one column, 200-260 for four. Healing only happens at campfires.'],
-      ['3열부터는 무료 강화권도 나와요. 4열이면 최소 1장은 확정이에요.', 'From three columns you can also get free upgrade tickets. Four columns always gives at least one.'],
-      ['공명한 열의 적은 체력 30%가 깎인 채로 시작하고, 그 열의 상점은 할인돼요.', 'Foes in that column start at -30% HP and its shop is discounted.'],
-      ['한 번에 4열을 채우면 테트리스예요. 보상이 가장 큽니다.', 'Four columns at once is a Tetris: the biggest reward.'],
+      ['지운 줄 수만큼 보상 뽑기를 해요. 1줄이면 1회, 4줄이면 4회예요.', 'You draw once per cleared line: one line, one draw; four lines, four draws.'],
+      ['뽑기마다 카드 세 장이 깔려요. 골드, 무료 강화권, 장신구 중 하나를 고르면 돼요.', 'Each draw lays out three cards: gold, free tickets or trinkets. Pick one.'],
+      ['한 번에 많이 지울수록 높은 등급 카드가 자주 깔려요. 4줄이면 3등급이 35%로 나와요.', 'More lines at once mean better cards: four lines gives tier 3 a 35% chance.'],
+      ['무엇을 고르든 블록 1개가 덤으로 따라와요.', 'Whatever you pick, one block comes with it.'],
+      ['지운 열의 적은 체력 30%가 깎인 채로 시작하고, 그 열의 상점은 할인돼요.', 'Foes in that column start at -30% HP and its shop is discounted.'],
     ],
   },
   {
@@ -163,7 +164,7 @@ export const HelpModal: React.FC<{ lang: Language; onClose: () => void }> = ({ l
   }, [onClose, pages.length]);
 
   return (
-    <div className={`${styles.overlay} ${styles.overlayTop}`} onClick={e => e.target === e.currentTarget && onClose()}>
+    <div className={`${styles.overlay} ${styles.overlayTop}`}>
       <div className={`${styles.modal} ${styles.modalWide}`} role="dialog" aria-modal="true" aria-labelledby="help-title">
         <div className={styles.modalHead}>
           <div className={styles.modalIcon} style={{ color: 'var(--accent)' }}><Pix icon={Notes} size={36} /></div>

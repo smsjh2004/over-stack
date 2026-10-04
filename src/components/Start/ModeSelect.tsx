@@ -27,8 +27,8 @@ const MODES: ModeCard[] = [
     mode: 'ENDLESS',
     icon: InfinityIcon,
     name: ['무한 모드', 'Endless'],
-    desc: ['막이 끝없이 이어진다. 어디까지 버티는지 겨룬다', 'Acts never end. See how deep you can go'],
-    locked: true,
+    desc: ['5막을 지나도 막이 이어진다. 한 막마다 적이 더 세진다', 'Acts keep coming past the fifth. Each one is harsher'],
+    locked: false,
   },
   {
     mode: 'HARD',

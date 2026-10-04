@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { ArrowLeft, Play } from 'pixelarticons/react';
+import { ArrowLeft, Gamepad, Play } from 'pixelarticons/react';
 import { useGameStore } from '../../store/useGameStore';
 import { tx } from '../../core/i18n';
 import { FAMILIES, FAMILY_COLOR, FAMILY_META, TIER_STEP } from '../../core/battle/upgrades';
@@ -8,6 +8,7 @@ import { TOTAL_HEIGHT, TETROMINOS } from '../../core/constants';
 import type { TetrominoType } from '../../types/tetromino';
 import { CastScene, ClearFxLayer, FreezeChains, GuardBackdrop, TimeStopBackdrop } from '../Battle/SkillFx';
 import { FamilyGlyph, Pix } from '../common/GameIcons';
+import { FreePlay } from './FreePlay';
 import battle from '../Battle/Battle.module.css';
 import start from './Start.module.css';
 import styles from './Training.module.css';
@@ -81,6 +82,7 @@ export const TrainingScreen: React.FC = () => {
   const [guard, setGuard] = useState(false);
   const [shieldHit, setShieldHit] = useState(0);
   const [current, setCurrent] = useState<Family>('DRILL');
+  const [free, setFree] = useState(false);
   const timers = useRef<number[]>([]);
   const seq = useRef(0);
 
@@ -93,7 +95,17 @@ export const TrainingScreen: React.FC = () => {
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setStatus('MENU');
+      // F4는 자유 연습 판을 열고 닫는다. 자유 연습 중의 Esc는 연습만 닫는다.
+      if (e.key === 'F4') {
+        e.preventDefault();
+        setFree(on => !on);
+        return;
+      }
+      if (e.key !== 'Escape') return;
+      setFree(on => {
+        if (!on) setStatus('MENU');
+        return false;
+      });
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
@@ -157,9 +169,21 @@ export const TrainingScreen: React.FC = () => {
 
       <header className={styles.head}>
         <h1 className={start.title}>{tx(lang, '훈련장', 'Training')}</h1>
-        <p className={start.sub}>{tx(lang, '스킬 연출을 골라서 볼 수 있어요. 전투에는 영향을 주지 않아요.', 'Preview any skill effect. Nothing here affects a run.')}</p>
+        <p className={start.sub}>
+          {free
+            ? tx(lang, '규칙 없는 연습 판이에요. 옆에서 감도를 바꾸면 바로 적용돼요.', 'A rule-free practice board. Tweak handling on the right and it applies at once.')
+            : tx(lang, '스킬 연출을 골라서 볼 수 있어요. 전투에는 영향을 주지 않아요.', 'Preview any skill effect. Nothing here affects a run.')}
+        </p>
+        <button className={`btn ${styles.freeToggle}`} onClick={() => setFree(on => !on)}>
+          <Pix icon={Gamepad} size={12} />
+          {free ? tx(lang, '스킬 연출 보기', 'Skill preview') : tx(lang, '자유 연습', 'Free play')}
+          <kbd>F4</kbd>
+        </button>
       </header>
 
+      {free && <FreePlay />}
+
+      {!free && (
       <div className={styles.stage}>
         <div className={styles.boardSide}>
           <section className={`${battle.enemyBar} ${freeze ? `${battle.frozenBar} ${battle[`frozenT${freeze}`]}` : ''}`}>
@@ -221,6 +245,7 @@ export const TrainingScreen: React.FC = () => {
           </p>
         </div>
       </div>
+      )}
 
       <footer className={start.foot}>
         <button className="btn btn-ghost" onClick={() => setStatus('MENU')}>

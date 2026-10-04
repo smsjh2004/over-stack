@@ -23,6 +23,13 @@
   to { opacity: 1; transform: none; }
 }
 
+/* 훈련장 자유 연습처럼 다른 화면 옆에 붙을 때 */
+.embedded {
+  width: 100%;
+  max-height: calc(100dvh - 160px);
+  animation: none;
+}
+
 .cardHead {
   display: flex;
   align-items: center;
