@@ -1,0 +1,204 @@
+/*
+ * 이벤트 몸짓 그림.
+ *
+ * 모든 움직임은 steps()로 끊어 그린다. 픽셀 그림과 결이 맞고, 녹화할 때도 프레임을 덜 먹는다.
+ * 그림 자체는 SVG 한 장이고, 움직이는 조각에만 아래 class가 붙는다.
+ */
+
+.stage {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: auto;
+  image-rendering: pixelated;
+}
+
+/* 장면이 처음 뜰 때 한 번 번쩍인다 */
+.flash {
+  animation: actFlash 0.5s steps(2) 1;
+}
+
+@keyframes actFlash {
+  from { opacity: 0.35; }
+  to { opacity: 1; }
+}
+
+/* ── 조각별 움직임 ── */
+
+.walk { animation: actWalk 1.1s steps(6) 1 forwards; }
+@keyframes actWalk {
+  from { transform: translateX(0); opacity: 1; }
+  to { transform: translateX(34px); opacity: 0.15; }
+}
+
+.tilt { animation: actTilt 1.1s steps(4) 1 forwards; transform-origin: 56px 46px; }
+@keyframes actTilt {
+  0% { transform: rotate(0deg); }
+  40% { transform: rotate(-38deg); }
+  100% { transform: rotate(-38deg); }
+}
+
+.drip { animation: actDrip 0.6s steps(4) infinite; }
+@keyframes actDrip {
+  from { transform: translateY(0); opacity: 1; }
+  to { transform: translateY(18px); opacity: 0; }
+}
+
+.toss { animation: actToss 1.1s steps(6) 1 forwards; }
+@keyframes actToss {
+  from { transform: translate(0, 0); }
+  50% { transform: translate(18px, -14px); }
+  to { transform: translate(36px, 2px); }
+}
+
+.slide { animation: actSlide 1.1s steps(5) 1 forwards; }
+@keyframes actSlide {
+  from { transform: translateX(-26px); opacity: 0.4; }
+  to { transform: translateX(0); opacity: 1; }
+}
+
+.fall { animation: actFall 1.1s steps(5) 1 forwards; }
+@keyframes actFall {
+  from { transform: translateY(-30px); }
+  to { transform: translateY(0); }
+}
+
+.strike { animation: actStrike 0.55s steps(3) 2 forwards; transform-origin: 40px 30px; }
+@keyframes actStrike {
+  0% { transform: rotate(-40deg); }
+  60% { transform: rotate(10deg); }
+  100% { transform: rotate(-40deg); }
+}
+
+.spark { animation: actSpark 0.55s steps(2) 2; }
+@keyframes actSpark {
+  0% { opacity: 0; transform: scale(0.4); }
+  55% { opacity: 1; transform: scale(1.2); }
+  100% { opacity: 0; transform: scale(1.4); }
+}
+
+.tumble { animation: actTumble 1.1s steps(8) 1 forwards; transform-origin: 60px 48px; }
+@keyframes actTumble {
+  from { transform: translateX(-24px) rotate(0deg); }
+  70% { transform: translateX(6px) rotate(540deg); }
+  to { transform: translateX(0) rotate(720deg); }
+}
+
+.flicker { animation: actFlicker 0.42s steps(2) infinite alternate; transform-origin: 60px 64px; }
+@keyframes actFlicker {
+  from { transform: scaleY(0.82); opacity: 0.75; }
+  to { transform: scaleY(1.1); opacity: 1; }
+}
+
+.flip { animation: actFlip 1.1s steps(5) 1 forwards; transform-origin: 60px 44px; }
+@keyframes actFlip {
+  from { transform: scaleX(1); }
+  50% { transform: scaleX(0.05); }
+  to { transform: scaleX(-1); }
+}
+
+.digSwing { animation: actDig 0.55s steps(3) 2 forwards; transform-origin: 46px 26px; }
+@keyframes actDig {
+  0% { transform: rotate(-28deg); }
+  55% { transform: rotate(26deg); }
+  100% { transform: rotate(-28deg); }
+}
+
+.reach { animation: actReach 1.1s steps(5) 1 forwards; }
+@keyframes actReach {
+  from { transform: translateX(-20px); }
+  to { transform: translateX(10px); }
+}
+
+.crack { animation: actCrack 1.1s steps(3) 1 forwards; }
+@keyframes actCrack {
+  0% { opacity: 0; }
+  40% { opacity: 1; }
+  100% { opacity: 1; }
+}
+
+.shard { animation: actShard 1.1s steps(5) 1 forwards; }
+@keyframes actShard {
+  0% { transform: translate(0, 0); opacity: 0; }
+  45% { opacity: 1; }
+  100% { transform: translate(var(--sx, 14px), var(--sy, -12px)); opacity: 0; }
+}
+
+.barsUp { animation: actBarsUp 1.1s steps(5) 1 forwards; }
+@keyframes actBarsUp {
+  from { transform: translateY(0); }
+  to { transform: translateY(-26px); }
+}
+
+.barsIn { animation: actBarsIn 1.1s steps(4) 1 forwards; }
+@keyframes actBarsIn {
+  from { transform: scaleX(1); }
+  to { transform: scaleX(0.72); }
+}
+
+.lower { animation: actLower 1.1s steps(6) 1 forwards; }
+@keyframes actLower {
+  from { transform: translateY(-34px); }
+  to { transform: translateY(6px); }
+}
+
+.rummage { animation: actRummage 0.5s steps(2) 3 forwards; }
+@keyframes actRummage {
+  from { transform: translate(-6px, 0); }
+  to { transform: translate(8px, -4px); }
+}
+
+.lid { animation: actLid 1.1s steps(4) 1 forwards; transform-origin: 34px 46px; }
+@keyframes actLid {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(-64deg); }
+}
+
+.spin { animation: actSpin 1.1s steps(8) 1 forwards; transform-origin: 60px 44px; }
+@keyframes actSpin {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+
+.pour { animation: actPour 1.1s steps(4) 1 forwards; transform-origin: 44px 34px; }
+@keyframes actPour {
+  0% { transform: rotate(0deg); }
+  45% { transform: rotate(42deg); }
+  100% { transform: rotate(42deg); }
+}
+
+.grow { animation: actGrow 1.1s steps(4) 1 forwards; transform-origin: 72px 72px; }
+@keyframes actGrow {
+  from { transform: scaleY(0.2); }
+  to { transform: scaleY(1); }
+}
+
+.blink { animation: actBlink 1.1s steps(3) 1 forwards; transform-origin: 60px 44px; }
+@keyframes actBlink {
+  from { transform: scaleY(0.1); }
+  45% { transform: scaleY(1); }
+  to { transform: scaleY(1); }
+}
+
+.look { animation: actLook 1.1s steps(3) 1 forwards; }
+@keyframes actLook {
+  from { transform: translateX(-5px); }
+  to { transform: translateX(5px); }
+}
+
+.wave { animation: actWave 1.1s steps(5) 1 forwards; transform-origin: 44px 46px; }
+@keyframes actWave {
+  from { transform: scale(0.35); opacity: 1; }
+  to { transform: scale(1.5); opacity: 0; }
+}
+
+.glow { animation: actGlow 1.1s steps(3) 1 forwards; }
+@keyframes actGlow {
+  from { opacity: 0; }
+  55% { opacity: 1; }
+  to { opacity: 0.6; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .stage * { animation: none !important; }
+}

@@ -3273,3 +3273,22 @@ details[open] .caret {
     animation: none;
   }
 }
+
+/* 이벤트 몸짓 그림이 서는 자리. 마주친 존재와 같은 크기라 화면이 흔들리지 않는다. */
+.actStage {
+  position: relative;
+  width: 192px;
+  height: 144px;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin: var(--px);
+  background: #150f1d;
+  box-shadow: var(--outline), inset 0 0 0 var(--px) #3f3355;
+}
+
+.actStage svg {
+  width: 176px;
+  height: 132px;
+}
