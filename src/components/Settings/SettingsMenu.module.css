@@ -30,6 +30,22 @@
   animation: none;
 }
 
+/* 설정 되돌리기 줄. 설정이 어디에 남는지도 여기서 알려준다. */
+.resetRow {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 18px;
+  padding-top: 14px;
+  border-top: var(--px) solid var(--slot);
+}
+
+.resetHint {
+  font-family: var(--f-11);
+  font-size: 12px;
+  color: var(--text-3);
+}
+
 .cardHead {
   display: flex;
   align-items: center;

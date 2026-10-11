@@ -10,6 +10,7 @@ import { Pix } from '../common/GameIcons';
 import { TrinketGlyph } from '../common/ItemGlyph';
 import { RARITY_COLOR } from '../common/itemIcons';
 import { TileShape } from './TileCardView';
+import { playSound } from '../../core/audio';
 import styles from './Dungeon.module.css';
 
 type Modal = Extract<DungeonModal, { type: 'DRAW' }>;
@@ -59,6 +60,7 @@ export const DrawScene: React.FC<{ modal: Modal; lang: Language }> = ({ modal, l
 
   const pick = (index: number) => {
     if (taken !== null) return;
+    playSound('reward');
     setTaken(index);
   };
 

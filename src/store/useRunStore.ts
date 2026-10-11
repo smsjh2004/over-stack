@@ -89,7 +89,7 @@ export type PlaceAnim = {
   breached: boolean;
 };
 
-interface RunData {
+export interface RunData {
   act: number;
   turn: number;
   hp: number;
@@ -201,7 +201,50 @@ interface RunStore extends RunData {
   clearActIntro: () => void;
   /** 라인 클리어 보상 뽑기에서 카드 하나를 고른다 */
   chooseDraw: (modalId: string, index: number) => void;
+  /** 저장해 둔 런을 불러와 던전으로 들어간다 */
+  resumeRun: (data: RunData) => void;
 }
+
+const SAVE_KEY = 'overstack.run.v1';
+/** 저장 형식이 바뀌면 이 수를 올린다. 예전 저장은 버린다. */
+const SAVE_VERSION = 1;
+
+export type SavedRun = { version: number; savedAt: number; data: RunData };
+
+/**
+ * 진행 중인 런을 브라우저에 남긴다.
+ *
+ * 한 런이 20~30분이라 탭을 닫으면 그대로 사라졌다. 던전 화면에서 조용한 순간마다
+ * (전투도, 배치 연출도 없을 때) 지금 상태를 통째로 적어 둔다. 전투 도중에는 적지 않으므로,
+ * 전투 중에 창을 닫으면 그 전투를 시작하기 직전으로 돌아간다.
+ */
+export const loadSavedRun = (): SavedRun | null => {
+  try {
+    const raw = localStorage.getItem(SAVE_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as Partial<SavedRun>;
+    if (parsed.version !== SAVE_VERSION || !parsed.data || !parsed.data.map) return null;
+    return parsed as SavedRun;
+  } catch {
+    return null;
+  }
+};
+
+export const clearSavedRun = () => {
+  try {
+    localStorage.removeItem(SAVE_KEY);
+  } catch {
+    // 저장소를 못 써도 게임은 그대로 진행한다
+  }
+};
+
+const writeSavedRun = (data: RunData) => {
+  try {
+    localStorage.setItem(SAVE_KEY, JSON.stringify({ version: SAVE_VERSION, savedAt: Date.now(), data }));
+  } catch {
+    // 저장 실패는 무시한다
+  }
+};
 
 const t = (KR: string, EN: string): L => ({ KR, EN });
 
@@ -875,6 +918,11 @@ export const useRunStore = create<RunStore>((set, get) => {
       useGameStore.getState().setStatus('DUNGEON');
     },
 
+    resumeRun: (data) => {
+      set({ ...data, placeAnim: null });
+      useGameStore.getState().setStatus('DUNGEON');
+    },
+
     abandonRun: () => {
       set({ currentEncounter: null, encounterQueue: [], modals: [] });
       useGameStore.getState().setStatus('MENU');
@@ -1362,4 +1410,27 @@ export const useRunStore = create<RunStore>((set, get) => {
       commit(d);
     },
   };
+});
+
+/**
+ * 저장할 만한 순간인지 보고, 그렇다면 지금 상태를 적는다.
+ * 던전 화면이면서 전투도 배치 연출도 없고, 고립으로 끝나지도 않은 때만 적는다.
+ */
+const maybeSaveRun = () => {
+  const s = useRunStore.getState();
+  if (useGameStore.getState().status !== 'DUNGEON') return;
+  if (s.currentEncounter || s.placeAnim || s.stranded || s.startedAt === 0) return;
+  writeSavedRun(snapshot(s));
+};
+
+useRunStore.subscribe(maybeSaveRun);
+
+useGameStore.subscribe((game, prev) => {
+  if (game.status === prev.status) return;
+  // 런이 끝났거나 메뉴로 돌아왔으면 저장을 지운다
+  if (game.status === 'GAMEOVER' || game.status === 'VICTORY' || game.status === 'MENU') {
+    clearSavedRun();
+    return;
+  }
+  maybeSaveRun();
 });
