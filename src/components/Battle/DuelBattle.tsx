@@ -29,7 +29,6 @@ import { trinketEffects } from '../../core/items/effects';
 import { TRINKET_BY_ID } from '../../core/items/trinkets';
 import { TrinketGlyph } from '../common/ItemGlyph';
 import { ItemTip } from '../common/ItemTip';
-import { playSound } from '../../core/audio';
 import styles from './Battle.module.css';
 
 type Phase = 'INTRO' | 'FIGHT' | 'WIN' | 'LOSE';
@@ -217,10 +216,7 @@ const Duel: React.FC<{ encounter: Encounter }> = ({ encounter }) => {
   const changePhase = useCallback((next: Phase) => {
     phaseRef.current = next;
     setPhase(next);
-    if (next === 'WIN' || next === 'LOSE') {
-      setEndedAt(Date.now());
-      playSound(next === 'WIN' ? 'win' : 'lose');
-    }
+    if (next === 'WIN' || next === 'LOSE') setEndedAt(Date.now());
   }, []);
 
   const pushPopup = useCallback((text: string, kind: Popup['kind']) => {
@@ -270,7 +266,6 @@ const Duel: React.FC<{ encounter: Encounter }> = ({ encounter }) => {
     const until = Date.now() + CAST_MS;
     castUntil.current = until;
     setCastUntilAt(until);
-    playSound('skill');
     setCast({ id, family, tier });
     window.setTimeout(() => setCast(cur => (cur?.id === id ? null : cur)), CAST_MS);
   }, []);

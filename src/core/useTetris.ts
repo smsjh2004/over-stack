@@ -5,7 +5,6 @@ import type { Piece } from './constants';
 import type { PieceKind } from '../types/tetromino';
 import type { ClearInfo, KindCounts } from './TetrisEngine';
 import { DAMAGE_PER_GARBAGE_LINE } from './battle/damage';
-import { playSound } from './audio';
 
 export const LOCK_DELAY_MS = 1500;
 const MAX_LOCK_RESETS = 15;
@@ -128,7 +127,6 @@ export const useTetris = (options: TetrisOptions) => {
   }, [engine, resetLockTimer]);
 
   const handleTopOut = useCallback(() => {
-    playSound('topOut');
     optsRef.current.onTopOut();
     engine.clearTopHalf();
     syncGrid();
@@ -181,16 +179,6 @@ export const useTetris = (options: TetrisOptions) => {
       opts.onMirror?.();
     }
 
-    // 무엇을 했는지 소리로도 알려준다. 퍼펙트 클리어가 가장 세고, 아무것도 못 지우면 고정음만 난다.
-    if (info.isPerfectClear) playSound('perfect');
-    else if (info.isTSpin) playSound('tspin');
-    else if (info.lines >= 3) playSound('clearBig');
-    else if (info.lines > 0) playSound('clear');
-    else playSound('lock');
-    if (damage > 0) playSound('hit');
-    if (garbageTaken > 0) playSound('garbage');
-    if (garbageBlocked > 0) playSound('shield');
-
     opts.onLock({ info, damage, canceled, garbageTaken, garbageBlocked });
     syncGrid();
     spawn(undefined, true);
@@ -210,9 +198,7 @@ export const useTetris = (options: TetrisOptions) => {
   }, [tryMove]);
 
   const shift = useCallback((dir: -1 | 1) => {
-    if (!tryMove(dir, 0)) return;
-    playSound('move');
-    handleLockDownAction();
+    if (tryMove(dir, 0)) handleLockDownAction();
   }, [tryMove, handleLockDownAction]);
 
   const instantMove = useCallback((dir: -1 | 1) => {
@@ -226,7 +212,6 @@ export const useTetris = (options: TetrisOptions) => {
     if (!piece) return;
     const next = engine.rotatePiece(piece, direction);
     if (!next) return;
-    playSound('rotate');
     setPiece(next);
     handleLockDownAction();
     if (settings.arr === 0 && currentMoveKey.current) {
@@ -239,7 +224,6 @@ export const useTetris = (options: TetrisOptions) => {
     if (!piece) return;
     let dy = 0;
     while (!engine.checkCollision(piece, 0, dy + 1)) dy++;
-    playSound('drop');
     activePieceRef.current = { ...piece, pos: { ...piece.pos, y: piece.pos.y + dy } };
     lockAndSpawn();
   }, [engine, lockAndSpawn]);
@@ -250,7 +234,6 @@ export const useTetris = (options: TetrisOptions) => {
     if (!piece || optsRef.current.holdLocked) return;
     if (!engine.canHold) return;
     const nextType = engine.hold(piece.type);
-    playSound('hold');
     resetLockTimer();
     spawn(nextType || undefined, false);
   }, [engine, spawn, resetLockTimer]);
