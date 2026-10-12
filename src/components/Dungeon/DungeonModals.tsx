@@ -109,7 +109,7 @@ const GainBody: React.FC<{ item: GainItem; lang: Language }> = ({ item, lang }) 
 
 export const DungeonModals: React.FC<{ lang: Language; onUpgrade: () => void }> = ({ lang, onUpgrade }) => {
   const modal: DungeonModal | undefined = useRunStore(s => s.modals[0]);
-  const { chooseReward, dismissModal } = useRunStore.getState();
+  const { chooseReward, dismissModal, pickTrinket } = useRunStore.getState();
   const affordable = useRunStore(s => countAffordable(
     s.gold, s.levels, s.baseLevels, s.mastery,
     baseCapForAct(s.act, s.mode === 'ENDLESS'), s.mode === 'ENDLESS',
@@ -189,6 +189,46 @@ export const DungeonModals: React.FC<{ lang: Language; onUpgrade: () => void }> 
             <button className="btn btn-primary" onClick={() => dismissModal(modal.id)} disabled={locked}>
               {tx(lang, '확인', 'OK')} <kbd>Enter</kbd>
             </button>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  // 시작 특전에서 받는 장신구는 셋 중에서 고른다. 효과를 보고 정한다.
+  if (modal.type === 'PICK_TRINKET') {
+    return (
+      <div className={styles.overlay}>
+        <div className={styles.modal} role="dialog" aria-modal="true" aria-labelledby="modal-title">
+          <div className={styles.modalHead}>
+            <div className={styles.modalIcon} style={{ color: 'var(--gold)' }}><Pix icon={Gift} size={36} /></div>
+            <div>
+              <h3 id="modal-title" className={styles.modalTitle}>{tx(lang, '장신구를 고르세요', 'Choose a trinket')}</h3>
+              <p className={styles.modalMeta}>
+                {modal.total > 1
+                  ? tx(lang, `효과를 보고 하나를 고르세요 (${modal.total - modal.left + 1} / ${modal.total})`,
+                    `Pick one (${modal.total - modal.left + 1} of ${modal.total})`)
+                  : tx(lang, '효과를 보고 하나를 고르세요.', 'Pick one.')}
+              </p>
+            </div>
+          </div>
+          <div className={styles.options}>
+            {modal.ids.map((id, i) => {
+              const trinket = TRINKET_BY_ID[id];
+              if (!trinket) return null;
+              return (
+                <button key={id} className={styles.option} onClick={() => pickTrinket(modal.id, i)}>
+                  <div className={styles.optionVisual}><TrinketGlyph id={id} size={48} /></div>
+                  <div className={styles.optionTitle}>{trinket.name[lang]}</div>
+                  <div className={styles.optionDesc}>{trinket.desc[lang]}</div>
+                  {trinket.cursed && (
+                    <div className={styles.optionDesc} style={{ color: 'var(--danger)' }}>
+                      {tx(lang, '대가가 따른다', 'It takes its due')}
+                    </div>
+                  )}
+                </button>
+              );
+            })}
           </div>
         </div>
       </div>

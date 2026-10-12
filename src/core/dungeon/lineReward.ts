@@ -56,8 +56,8 @@ const GOLD_RANGE: Record<RewardTier, [number, number]> = {
   3: [190, 260],
 };
 
-/** 단계별 강화권 장수 */
-const TICKET_COUNT: Record<RewardTier, number> = { 1: 1, 2: 2, 3: 4 };
+/** 강화권은 단계와 상관없이 1장이다. 여러 장이 한 번에 나오면 강화 곡선이 무너졌다. */
+const TICKET_COUNT = 1;
 
 /** 단계별로 나올 수 있는 물건 등급 */
 const ITEM_RARITY: Record<RewardTier, Rarity[]> = {
@@ -95,7 +95,7 @@ const makeCard = (kind: DrawKind, tier: RewardTier, ctx: Ctx): DrawCard => {
     const id = pickTrinket(tier, ctx);
     if (id) return { kind, tier, itemId: id };
   }
-  if (kind === 'TICKET') return { kind, tier, amount: TICKET_COUNT[tier] };
+  if (kind === 'TICKET') return { kind, tier, amount: TICKET_COUNT };
   const [lo, hi] = GOLD_RANGE[tier];
   return { kind: 'GOLD', tier, amount: randInt(lo, hi) };
 };
@@ -133,7 +133,7 @@ export const cardName = (card: DrawCard, lang: 'KR' | 'EN') => {
     case 'GOLD':
       return lang === 'KR' ? `골드 ${card.amount}` : `${card.amount} gold`;
     case 'TICKET':
-      return lang === 'KR' ? `무료 강화권 ${card.amount}장` : `${card.amount} free ticket(s)`;
+      return lang === 'KR' ? '무료 강화권 1장' : '1 free ticket';
     case 'TRINKET':
       return TRINKET_BY_ID[card.itemId ?? '']?.name[lang] ?? '';
   }

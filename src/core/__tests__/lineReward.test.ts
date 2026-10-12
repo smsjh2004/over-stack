@@ -53,6 +53,14 @@ describe('drawCards', () => {
     expect(mean(4)).toBeGreaterThan(mean(1));
   });
 
+  it('무료 강화권은 언제나 1장이다', () => {
+    for (let i = 0; i < 300; i++) {
+      for (const card of drawCards(4, ctx)) {
+        if (card.kind === 'TICKET') expect(card.amount).toBe(1);
+      }
+    }
+  });
+
   it('골드 카드에는 액수가, 장신구 카드에는 id가 붙는다', () => {
     for (let i = 0; i < 300; i++) {
       for (const card of drawCards(4, ctx)) {
