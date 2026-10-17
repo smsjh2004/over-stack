@@ -163,6 +163,14 @@ export const TRINKETS: Trinket[] = [
   tk('crown_of_hubris', 'FORTUNE', 'LEGENDARY', 420, '오만의 왕관', 'Crown of Hubris',
     '강화 하나가 곧바로 만렙이 된다. 대신 모든 전투가 엘리트가 된다',
     'One upgrade jumps to its cap. Every fight becomes an elite fight', true),
+  // ── 시작 빌드: 한 가지 쌓는 법을 밀어 주는 것들 (2026-10-12) ──
+  tk('longbar_manual', 'SKILL', 'EPIC', 260, '긴 미노 교본', 'Longbar Manual',
+    '가방마다 I 미노가 하나씩 더 들어온다', 'Every bag holds one extra I piece'),
+  tk('loop_chart', 'SKILL', 'EPIC', 280, '퍼클 루프 도해', 'Perfect Loop Chart',
+    '퍼펙트 클리어를 하면 모든 스킬 게이지가 가득 찬다', 'A Perfect Clear fills every skill gauge'),
+  tk('mountain_line', 'SKILL', 'RARE', 230, '산악 측연선', 'Mountain Line',
+    '블록이 10줄 이상 쌓여 있으면 모든 데미지 +30%', '+30% damage while your stack is 10 rows or higher'),
+
   tk('cursed_skull', 'FORTUNE', 'LEGENDARY', 300, '저주받은 해골', 'Cursed Skull',
     '모든 데미지 +25%, 대신 최대 체력 −35', '+25% damage, but -35 max HP', true),
 ];
@@ -228,6 +236,9 @@ export const TRINKET_ICON: Record<string, string> = {
   merchants_scale: 'Scale',
   interest_purse: 'Coins',
   trial_token: 'Hourglass',
+  longbar_manual: 'Receipt',
+  loop_chart: 'Repeat',
+  mountain_line: 'Chart',
   cursed_skull: 'Skull',
   crown_of_hubris: 'Crown',
 };

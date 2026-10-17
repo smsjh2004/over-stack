@@ -8,6 +8,7 @@ import type { BaseLevels, ClearKind, Family, Levels } from '../../core/battle/up
 import type { Language } from '../../types/game';
 import { TOTAL_HEIGHT } from '../../core/constants';
 import { OPENING_BUFF_MS } from '../../core/items/effects';
+import { playSound } from '../../core/audio';
 import type { TrinketEffects } from '../../core/items/effects';
 
 /** 스킬 수치 (기획안 3-4). 인덱스는 전직 단계 1~3 */
@@ -77,6 +78,8 @@ type SkillDeps = {
   playerHpRatio: () => number;
   /** 적 체력 비율 0~1. 처형인의 낙인이 쓴다. */
   enemyHpRatio: () => number;
+  /** 지금 쌓인 높이 (줄 수). 산악 측연선이 쓴다. */
+  stackHeight: () => number;
   /** 전투 중일 때만 스킬을 쓸 수 있다 */
   fighting: () => boolean;
   hitEnemy: (damage: number) => void;
@@ -184,6 +187,8 @@ export const useBattleSkills = (deps: SkillDeps) => {
     if (firstClearRef.current) mult *= tr.firstStrikeMult;
     if (d.playerHpRatio() < 0.5) mult *= tr.lowHpMult;
     if (d.enemyHpRatio() < 0.25) mult *= tr.executeMult;
+    // 산악 측연선: 위험하게 높이 쌓고 있을 때만 걸린다
+    if (tr.highStackRows > 0 && d.stackHeight() >= tr.highStackRows) mult *= tr.highStackMult;
     if (scoring) firstClearRef.current = false;
     return mult;
   }, []);
@@ -244,7 +249,10 @@ export const useBattleSkills = (deps: SkillDeps) => {
   const addCharge = useCallback((family: Family) => {
     const need = needOf(family);
     if (!need || chargesRef.current[family] >= need) return;
-    setCharges({ ...chargesRef.current, [family]: Math.min(need, chargesRef.current[family] + 1) });
+    const next = Math.min(need, chargesRef.current[family] + 1);
+    // 이번에 가득 찼으면 쓸 수 있다고 알려 준다
+    if (next >= need) playSound('skillready');
+    setCharges({ ...chargesRef.current, [family]: next });
   }, [needOf, setCharges]);
 
   /**
@@ -254,6 +262,12 @@ export const useBattleSkills = (deps: SkillDeps) => {
    * 연금술만 예외로, 줄을 지웠는지와 상관없이 L·J 블록을 놓은 횟수로 오른다.
    */
   const chargeFrom = useCallback((info: ClearInfo) => {
+    // 퍼클 루프 도해: 판을 비우면 모든 게이지가 가득 찬다
+    if (info.isPerfectClear && depsRef.current.trinkets.perfectCharge) {
+      setCharges(Object.fromEntries(FAMILIES.map(f => [f, needOf(f)])) as Charges);
+      depsRef.current.showFlash(depsRef.current.lang === 'KR' ? '퍼클 루프! 스킬 게이지 충전' : 'Perfect loop! Skills charged');
+      return;
+    }
     const placed = info.pieceType !== 'CURSE' ? FAMILY_OF[info.pieceType] : null;
     if (placed && isPlacementCharge(placed)) addCharge(placed);
     if (info.lines <= 0) return;
@@ -261,7 +275,7 @@ export const useBattleSkills = (deps: SkillDeps) => {
     const family = FAMILY_FOR_KIND[clearKindOf(info.lines, tspin)];
     if (isPlacementCharge(family)) return;
     addCharge(family);
-  }, [addCharge]);
+  }, [addCharge, needOf, setCharges]);
 
   const keepCombo = (now: number) => now < fx.frenzyUntil;
 

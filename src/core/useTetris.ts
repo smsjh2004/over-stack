@@ -2,9 +2,10 @@ import { useEffect, useLayoutEffect, useRef, useState, useCallback, useMemo } fr
 import { useGameStore } from '../store/useGameStore';
 import { TetrisEngine } from './TetrisEngine';
 import type { Piece } from './constants';
-import type { PieceKind } from '../types/tetromino';
+import type { PieceKind, TetrominoType } from '../types/tetromino';
 import type { ClearInfo, KindCounts } from './TetrisEngine';
 import { DAMAGE_PER_GARBAGE_LINE } from './battle/damage';
+import { playSound } from './audio';
 
 export const LOCK_DELAY_MS = 1500;
 const MAX_LOCK_RESETS = 15;
@@ -40,6 +41,8 @@ export type TetrisOptions = {
   lockDelayMs: number;
   /** 주술사: 미노 n개마다 저주 미노 (0이면 없음) */
   hexEvery: number;
+  /** 가방마다 한 개씩 더 들어오는 블록 (긴 미노 교본). null이면 표준 7-가방 */
+  bagExtra?: TetrominoType | null;
   onLock: (event: LockEvent) => void;
   onTopOut: () => void;
   onMirror?: () => void;
@@ -70,6 +73,10 @@ export const useTetris = (options: TetrisOptions) => {
   useLayoutEffect(() => {
     engine.setHexEvery(options.hexEvery);
   }, [engine, options.hexEvery]);
+
+  useLayoutEffect(() => {
+    engine.setBagExtra(options.bagExtra ?? null);
+  }, [engine, options.bagExtra]);
 
   const initialized = useRef(false);
   const activePieceRef = useRef<Piece | null>(null);
@@ -127,6 +134,7 @@ export const useTetris = (options: TetrisOptions) => {
   }, [engine, resetLockTimer]);
 
   const handleTopOut = useCallback(() => {
+    playSound('topout');
     optsRef.current.onTopOut();
     engine.clearTopHalf();
     syncGrid();
@@ -179,6 +187,19 @@ export const useTetris = (options: TetrisOptions) => {
       opts.onMirror?.();
     }
 
+    // 무엇을 했는지 소리로도 알려준다
+    if (info.isPerfectClear) playSound('perfect');
+    else if (info.isTSpin) playSound('tspin');
+    else if (info.lines === 4) playSound('tetris');
+    else if (info.lines === 3) playSound('clear3');
+    else if (info.lines === 2) playSound('clear2');
+    else if (info.lines === 1) playSound('clear1');
+    else playSound('lock');
+    if (damage >= 20) playSound('hitbig');
+    else if (damage > 0) playSound('hit');
+    if (garbageTaken > 0) playSound('garbage');
+    if (garbageBlocked > 0) playSound('shield');
+
     opts.onLock({ info, damage, canceled, garbageTaken, garbageBlocked });
     syncGrid();
     spawn(undefined, true);
@@ -198,7 +219,9 @@ export const useTetris = (options: TetrisOptions) => {
   }, [tryMove]);
 
   const shift = useCallback((dir: -1 | 1) => {
-    if (tryMove(dir, 0)) handleLockDownAction();
+    if (!tryMove(dir, 0)) return;
+    playSound('move');
+    handleLockDownAction();
   }, [tryMove, handleLockDownAction]);
 
   const instantMove = useCallback((dir: -1 | 1) => {
@@ -212,6 +235,7 @@ export const useTetris = (options: TetrisOptions) => {
     if (!piece) return;
     const next = engine.rotatePiece(piece, direction);
     if (!next) return;
+    playSound('rotate');
     setPiece(next);
     handleLockDownAction();
     if (settings.arr === 0 && currentMoveKey.current) {
@@ -224,6 +248,7 @@ export const useTetris = (options: TetrisOptions) => {
     if (!piece) return;
     let dy = 0;
     while (!engine.checkCollision(piece, 0, dy + 1)) dy++;
+    playSound('harddrop');
     activePieceRef.current = { ...piece, pos: { ...piece.pos, y: piece.pos.y + dy } };
     lockAndSpawn();
   }, [engine, lockAndSpawn]);
@@ -234,6 +259,7 @@ export const useTetris = (options: TetrisOptions) => {
     if (!piece || optsRef.current.holdLocked) return;
     if (!engine.canHold) return;
     const nextType = engine.hold(piece.type);
+    playSound('hold');
     resetLockTimer();
     spawn(nextType || undefined, false);
   }, [engine, spawn, resetLockTimer]);
@@ -277,6 +303,9 @@ export const useTetris = (options: TetrisOptions) => {
   }, [engine, syncGrid]);
 
   const currentCombo = useCallback(() => engine.combo, [engine]);
+
+  /** 지금 쌓인 높이 (줄 수). 산악 측연선이 읽는다. */
+  const stackHeight = useCallback(() => engine.stackHeight(), [engine]);
 
   const queueGarbage = useCallback((lines: number) => {
     incomingRef.current += lines;
@@ -408,5 +437,6 @@ export const useTetris = (options: TetrisOptions) => {
     seedDig,
     plantBomb,
     tickBombs,
+    stackHeight,
   };
 };

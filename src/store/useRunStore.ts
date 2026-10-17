@@ -16,6 +16,7 @@ import {
 import type { PlacementError } from '../core/dungeon/rules';
 import { pick, randInt, shuffle, uid } from '../core/random';
 import { TIPS } from '../core/tips';
+import { playSound } from '../core/audio';
 import { TRINKETS, TRINKET_BY_ID } from '../core/items/trinkets';
 import { HAND_SOFT_CAP, trinketEffects } from '../core/items/effects';
 export { HAND_SOFT_CAP };
@@ -344,6 +345,7 @@ const gainTrinket = (d: RunData, id: string) => {
   // 오만의 왕관: 강화 하나가 곧바로 만렙이 된다
   if (!before.maxOneUpgrade && after.maxOneUpgrade) maxRandomUpgrade(d);
   addLog(d, t(`${trinket.name.KR}을(를) 손에 넣었다`, `Gained ${trinket.name.EN}`), 'good');
+  playSound('trinket');
   // 어디에서 얻었든 무엇을 얻었는지 창으로 보여준다. 상점이나 뽑기 위에 바로 뜨도록 맨 앞에 넣는다.
   d.modals.unshift({
     type: 'GAIN',
@@ -479,6 +481,7 @@ const resolveClears = (d: RunData, perfectFit: boolean): number[] => {
   cols.forEach(c => { d.purified[c] = true; });
   d.stats.columnsCleared += n;
   addLog(d, t(`라인 클리어 ${n}줄! 보상 뽑기 ${n}회`, `${n} line(s) cleared! ${n} reward draw(s)`), 'good');
+  playSound('columnclear');
 
   d.clearCount += n;
 
@@ -561,6 +564,7 @@ const ensurePlayable = (d: RunData): boolean => {
 const strandRun = (d: RunData) => {
   if (d.stranded) return;
   d.stranded = true;
+  playSound('stranded');
   d.currentEncounter = null;
   d.encounterQueue = [];
   d.deferredEncounters = [];
@@ -814,6 +818,7 @@ const startAct = (d: RunData, act: number) => {
   d.deferredModals = [];
   // 1막은 시작 특전 화면이 있어서 따로 알리지 않는다. 2막부터 막 이름을 크게 띄운다.
   d.actIntro = act > 1 ? act : null;
+  if (act > 1) playSound('act');
   // 쓸 수 없는 시설은 지도에서 빼고 몬스터로 바꾼다
   stripBlockedFacilities(d);
   // 정찰병의 지도를 지니면 새 막의 표식이 처음부터 전부 보인다
@@ -1023,6 +1028,7 @@ export const useRunStore = create<RunStore>((set, get) => {
       const cost = upgradeCost(next);
       if (!free && s.gold < cost) return false;
       const d = snapshot(s);
+      playSound('upgrade');
       if (campFree) d.campFreeUsed = true;
       else if (free) d.tickets -= 1;
       else d.gold -= cost;
@@ -1059,6 +1065,7 @@ export const useRunStore = create<RunStore>((set, get) => {
       const cost = baseUpgradeCost(next);
       if (!free && s.gold < cost) return false;
       const d = snapshot(s);
+      playSound('upgrade');
       if (campFree) d.campFreeUsed = true;
       else if (free) d.tickets -= 1;
       else d.gold -= cost;
@@ -1223,6 +1230,7 @@ export const useRunStore = create<RunStore>((set, get) => {
         });
       }
       if (changes.length === 0) changes.push({ text: t('바뀐 것은 없다', 'Nothing changed'), good: true });
+      playSound(good ? 'good' : 'bad');
       d.modals = d.modals.map(m => (m.id === modalId && m.type === 'EVENT' ? { ...m, outcome: { text, good, changes } } : m));
       set(d);
     },
@@ -1274,6 +1282,7 @@ export const useRunStore = create<RunStore>((set, get) => {
       const d = snapshot(s);
       // 불면의 서약: 불 앞에 앉아도 아무 일도 일어나지 않는다
       const amount = d.noCamp ? 0 : CAMP_HEAL * (modal.bonus ? 2 : 1);
+      playSound(d.noCamp ? 'deny' : 'rest');
       heal(d, amount);
       addLog(d, d.noCamp
         ? t('불 앞에 앉았지만 잠이 오지 않는다', 'You sit by the fire but cannot rest')

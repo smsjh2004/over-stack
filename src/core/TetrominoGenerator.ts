@@ -6,6 +6,8 @@ import type { TetrominoType } from '../types/tetromino';
  */
 export class TetrominoGenerator {
   private queue: TetrominoType[] = [];
+  /** 가방마다 한 개씩 더 섞어 넣을 블록 (장신구가 정한다) */
+  private extra: TetrominoType | null = null;
 
   constructor() {
     // 초기 시작 시 2개의 가방(14개 블록)을 미리 생성하여 채웁니다.
@@ -17,8 +19,17 @@ export class TetrominoGenerator {
    * 새로운 가방을 생성하여 큐에 추가합니다.
    * 반드시 7가지 종류의 블록이 하나씩 포함되어야 합니다.
    */
+  /**
+   * 이 블록을 가방마다 한 개씩 더 넣는다. null이면 표준 7-가방으로 돌아간다.
+   * 이미 만들어 둔 가방은 건드리지 않는다. 다음 가방부터 바뀐다.
+   */
+  public setExtra(type: TetrominoType | null): void {
+    this.extra = type;
+  }
+
   private addBag(): void {
     const pieces: TetrominoType[] = ['I', 'J', 'L', 'O', 'S', 'T', 'Z'];
+    if (this.extra) pieces.push(this.extra);
     
     // 피셔-예이츠 셔플 (Fisher-Yates Shuffle)
     for (let i = pieces.length - 1; i > 0; i--) {

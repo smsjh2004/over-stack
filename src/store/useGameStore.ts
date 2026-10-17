@@ -1,5 +1,6 @@
 import { create } from 'zustand';
 import type { GameSettings, GameStatus } from '../types/game';
+import { setVolume } from '../core/audio';
 
 const STORAGE_KEY = 'overstack.settings.v1';
 
@@ -11,7 +12,7 @@ const DEFAULT_SETTINGS: GameSettings = {
     hardDrop: 'Space', rotateCCW: 'ControlLeft', rotateCW: 'ArrowUp', hold: 'KeyC',
   },
   gridStyle: 'FULL', gridThickness: 1, gridColor: 'rgba(255, 255, 255, 0.1)', language: 'KR',
-  effects: 'HIGH',
+  effects: 'HIGH', sfxVolume: 70,
 };
 
 /**
@@ -57,6 +58,7 @@ interface GameStore {
 }
 
 const initialSettings = loadSettings();
+setVolume(initialSettings.sfxVolume / 100);
 
 export const useGameStore = create<GameStore>((set) => ({
   status: 'MENU',
@@ -69,11 +71,13 @@ export const useGameStore = create<GameStore>((set) => ({
   updateSettings: (newSettings) => set(state => {
     const settings = { ...state.settings, ...newSettings };
     saveSettings(settings);
+    if (newSettings.sfxVolume !== undefined) setVolume(settings.sfxVolume / 100);
     return { settings };
   }),
   resetSettings: () => {
     const settings = { ...DEFAULT_SETTINGS };
     saveSettings(settings);
+    setVolume(settings.sfxVolume / 100);
     set({ settings });
   },
 }));

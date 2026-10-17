@@ -1,4 +1,5 @@
 import type { ClearKind } from '../battle/upgrades';
+import type { TetrominoType } from '../../types/tetromino';
 
 /** 손에 이만큼 쌓이면 보상 블록이 거의 나오지 않는다 */
 export const HAND_SOFT_CAP = 12;
@@ -100,6 +101,13 @@ export type TrinketEffects = {
   allElite: boolean;
   /** 얻는 순간 강화 하나가 만렙이 된다 */
   maxOneUpgrade: boolean;
+  /** 가방마다 한 개씩 더 들어오는 블록 (긴 미노 교본) */
+  bagExtra: TetrominoType | null;
+  /** 퍼펙트 클리어를 하면 스킬 게이지가 가득 차는가 (퍼클 루프 도해) */
+  perfectCharge: boolean;
+  /** 이 줄 수 이상으로 쌓여 있으면 데미지에 곱하는 값 (산악 측연선) */
+  highStackRows: number;
+  highStackMult: number;
 };
 
 const EMPTY: TrinketEffects = {
@@ -113,6 +121,7 @@ const EMPTY: TrinketEffects = {
   startCharge: 0, chargeCut: 0, keepChargeChance: 0,
   shopMult: 1, sellMult: 1, interestRate: 0, interestCap: 0, trialSeconds: 0, trialReward: 1,
   allElite: false, maxOneUpgrade: false,
+  bagExtra: null, perfectCharge: false, highStackRows: 0, highStackMult: 1,
 };
 
 /** 전투 시작 직후 버프가 걸려 있는 시간 */
@@ -185,6 +194,11 @@ const APPLY: Record<string, (e: TrinketEffects) => void> = {
   trial_token: e => { e.trialSeconds += 20; e.trialReward *= 1.5; },
   cursed_skull: e => { e.allDamageMult *= 1.25; e.maxHp -= 35; },
   crown_of_hubris: e => { e.allElite = true; e.maxOneUpgrade = true; },
+
+  // 시작 빌드
+  longbar_manual: e => { e.bagExtra = 'I'; },
+  loop_chart: e => { e.perfectCharge = true; },
+  mountain_line: e => { e.highStackRows = 10; e.highStackMult *= 1.3; },
 };
 
 /** 지니고 있는 장신구를 합쳐 하나의 수치로 만든다 */

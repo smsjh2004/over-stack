@@ -113,6 +113,17 @@ const SettingsMenu: React.FC<Props> = ({ embedded = false }) => {
       </div>
 
       <div className={styles.settingGroup}>
+        <div className={styles.labelRow}>
+          <span className={styles.label}>{tx(settings.language, '소리 크기', 'Sound volume')}</span>
+          <span className={`${styles.value} num`}>
+            {settings.sfxVolume === 0 ? tx(settings.language, '끔', 'Off') : `${settings.sfxVolume}%`}
+          </span>
+        </div>
+        <input type="range" min="0" max="100" step="5" value={settings.sfxVolume}
+          onChange={(e) => updateSettings({ sfxVolume: parseInt(e.target.value) })} className={styles.slider} />
+      </div>
+
+      <div className={styles.settingGroup}>
         <div className={styles.labelRow}><span className={styles.label}>{t.gridStyleLabel}</span></div>
         <div className={styles.radioGroup}>
           {(['NONE', 'STANDARD', 'VERTICAL', 'FULL'] as GridStyle[]).map((style) => (
