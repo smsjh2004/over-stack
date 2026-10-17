@@ -2068,6 +2068,8 @@
   bottom: -30px;
   left: 50%;
   translate: -50% 0;
+  /* 방해줄 막대가 9px이라 두 자리 수가 세로로 쪼개졌다. 한 줄로 고정한다. */
+  white-space: nowrap;
   font-size: 24px;
   color: var(--gold);
   text-shadow: 2px 2px 0 var(--ink);

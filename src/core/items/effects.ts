@@ -1,4 +1,5 @@
 import type { ClearKind } from '../battle/upgrades';
+import type { TetrominoType } from '../../types/tetromino';
 
 /** 손에 이만큼 쌓이면 보상 블록이 거의 나오지 않는다 */
 export const HAND_SOFT_CAP = 12;
@@ -100,6 +101,13 @@ export type TrinketEffects = {
   allElite: boolean;
   /** 얻는 순간 강화 하나가 만렙이 된다 */
   maxOneUpgrade: boolean;
+  /** 가방마다 한 개씩 더 들어오는 블록 (긴 미노 교본) */
+  bagExtra: TetrominoType | null;
+  /** 퍼펙트 클리어를 하면 스킬 게이지가 가득 차는가 (퍼클 루프 도해) */
+  perfectCharge: boolean;
+  /** 이 줄 수 이상으로 쌓여 있으면 데미지에 곱하는 값 (산악 측연선) */
+  highStackRows: number;
+  highStackMult: number;
 };
 
 const EMPTY: TrinketEffects = {
@@ -113,6 +121,7 @@ const EMPTY: TrinketEffects = {
   startCharge: 0, chargeCut: 0, keepChargeChance: 0,
   shopMult: 1, sellMult: 1, interestRate: 0, interestCap: 0, trialSeconds: 0, trialReward: 1,
   allElite: false, maxOneUpgrade: false,
+  bagExtra: null, perfectCharge: false, highStackRows: 0, highStackMult: 1,
 };
 
 /** 전투 시작 직후 버프가 걸려 있는 시간 */
@@ -132,34 +141,34 @@ const APPLY: Record<string, (e: TrinketEffects) => void> = {
   sounding_lead: e => { e.resonanceGold *= 1.3; },
 
   // 공격
-  chipped_whetstone: e => { e.flatDamage.SINGLE += 2; },
-  honed_whetstone: e => { e.flatDamage.SINGLE += 4; },
-  master_whetstone: e => { e.flatDamage.SINGLE += 8; },
+  chipped_whetstone: e => { e.flatDamage.SINGLE += 3; },
+  honed_whetstone: e => { e.flatDamage.SINGLE += 6; },
+  master_whetstone: e => { e.flatDamage.SINGLE += 9; },
   twin_charm: e => { e.flatDamage.DOUBLE += 3; },
   twofold_charm: e => { e.flatDamage.DOUBLE += 6; },
   gemini_charm: e => { e.flatDamage.DOUBLE += 9; },
-  triangle_rune: e => { e.flatDamage.TRIPLE += 3; },
-  trine_rune: e => { e.flatDamage.TRIPLE += 6; },
-  trinity_rune: e => { e.flatDamage.TRIPLE += 9; },
-  square_seal: e => { e.flatDamage.TETRIS += 4; },
-  solid_seal: e => { e.flatDamage.TETRIS += 8; },
-  crown_seal: e => { e.flatDamage.TETRIS += 16; },
-  bent_nail: e => { e.flatDamage.TSPIN += 4; },
-  crooked_nail: e => { e.flatDamage.TSPIN += 8; },
-  spiral_nail: e => { e.flatDamage.TSPIN += 16; },
-  chain_link: e => { e.comboRate += 0.05; },
-  double_link: e => { e.comboRate += 0.10; },
-  endless_link: e => { e.comboRate += 0.15; },
+  triangle_rune: e => { e.flatDamage.TRIPLE += 8; },
+  trine_rune: e => { e.flatDamage.TRIPLE += 16; },
+  trinity_rune: e => { e.flatDamage.TRIPLE += 26; },
+  square_seal: e => { e.flatDamage.TETRIS += 8; },
+  solid_seal: e => { e.flatDamage.TETRIS += 17; },
+  crown_seal: e => { e.flatDamage.TETRIS += 34; },
+  bent_nail: e => { e.flatDamage.TSPIN += 7; },
+  crooked_nail: e => { e.flatDamage.TSPIN += 14; },
+  spiral_nail: e => { e.flatDamage.TSPIN += 28; },
+  chain_link: e => { e.comboRate += 0.08; },
+  double_link: e => { e.comboRate += 0.12; },
+  endless_link: e => { e.comboRate += 0.16; },
   first_breath_flint: e => { e.openingMult *= 1.2; },
   opening_horn: e => { e.openingMult *= 1.4; },
   vanguard_banner: e => { e.openingMult *= 1.6; },
   riposte_wedge: e => { e.cancelBonus += 8; },
   gathering_spite: e => { e.cancelStack += 2; e.cancelStackMax += 20; },
   whirling_axis: e => { e.tspinRampAt = 3; e.tspinRampBonus += 8; },
-  clean_hands: e => { e.perfectMult *= 1.2; },
-  spotless_oath: e => { e.perfectMult *= 1.4; },
-  flawless_constellation: e => { e.perfectMult *= 1.6; },
-  flawless_sigil: e => { e.perfectBonus += 40; },
+  clean_hands: e => { e.perfectMult *= 1.5; },
+  spotless_oath: e => { e.perfectMult *= 2; },
+  flawless_constellation: e => { e.perfectMult *= 2.5; },
+  flawless_sigil: e => { e.perfectBonus += 50; },
   first_strike_ring: e => { e.firstStrikeMult *= 3; },
   butchers_apron: e => { e.lowHpMult *= 1.3; },
   executioners_brand: e => { e.executeMult *= 1.5; },
@@ -183,8 +192,13 @@ const APPLY: Record<string, (e: TrinketEffects) => void> = {
   merchants_scale: e => { e.shopMult *= 0.8; e.sellMult *= 1.5; },
   interest_purse: e => { e.interestRate += 0.05; e.interestCap = Math.max(e.interestCap, 30); },
   trial_token: e => { e.trialSeconds += 20; e.trialReward *= 1.5; },
-  cursed_skull: e => { e.allDamageMult *= 1.4; e.maxHp -= 25; },
+  cursed_skull: e => { e.allDamageMult *= 1.25; e.maxHp -= 35; },
   crown_of_hubris: e => { e.allElite = true; e.maxOneUpgrade = true; },
+
+  // 시작 빌드
+  longbar_manual: e => { e.bagExtra = 'I'; },
+  loop_chart: e => { e.perfectCharge = true; },
+  mountain_line: e => { e.highStackRows = 10; e.highStackMult *= 1.3; },
 };
 
 /** 지니고 있는 장신구를 합쳐 하나의 수치로 만든다 */

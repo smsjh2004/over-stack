@@ -82,6 +82,7 @@ import { InfoModal } from './InfoModal';
 import { HelpModal } from './HelpModal';
 import { FacilityScreen } from './FacilityScreen';
 import { isFacilityModal } from '../../types/dungeon';
+import { playSound } from '../../core/audio';
 import styles from './Dungeon.module.css';
 
 const TONE_CLASS: Record<LogTone, string> = { info: '', good: styles.logGood, bad: styles.logBad, gold: styles.logGold };
@@ -192,6 +193,7 @@ export const DungeonScreen: React.FC = () => {
 
   const tryPlace = (cardId: string, rot: number, r: number, c: number) => {
     const err = placeCard(cardId, rot, r, c);
+    playSound(err ? 'deny' : 'place');
     if (err) showToast(errorText(err));
     else setSelectedId(null);
   };

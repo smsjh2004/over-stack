@@ -1,12 +1,15 @@
-import React from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { ArrowLeft, ArrowRight, Coins, Fire, Heart, Zap } from 'pixelarticons/react';
 import type { FacilityModal } from '../../types/dungeon';
 import type { Language } from '../../types/game';
 import { NOTHING, findEvent, outcomesOf } from '../../core/dungeon/events';
+import { ACTION_META, actionFor } from '../../core/dungeon/eventActions';
+import type { EventActionId } from '../../core/dungeon/eventActions';
 import { tx } from '../../core/i18n';
 import { CAMP_HEAL, useRunStore } from '../../store/useRunStore';
 import { EventGlyph, Pix } from '../common/GameIcons';
 import { HpBar } from '../common/HpBar';
+import { ACT_MS, EventAct } from './EventAct';
 import { ShopScene } from './ShopScene';
 import styles from './Dungeon.module.css';
 
@@ -72,6 +75,24 @@ const EventScene: React.FC<{ modal: Extract<FacilityModal, { type: 'EVENT' }>; l
   const leaveFacility = useRunStore(s => s.leaveFacility);
   const ev = findEvent(modal.eventId);
   const outcome = modal.outcome;
+  // 고른 몸짓을 그림으로 먼저 보여준다. 그림이 끝나야 결과가 나온다.
+  const [acting, setActing] = useState<EventActionId | null>(null);
+  const timer = useRef<number | null>(null);
+
+  useEffect(() => () => {
+    if (timer.current) clearTimeout(timer.current);
+  }, []);
+
+  const choose = (index: number) => {
+    if (acting) return;
+    const action = actionFor(ev.id, index);
+    setActing(action);
+    timer.current = window.setTimeout(() => {
+      timer.current = null;
+      chooseEvent(modal.id, index);
+    }, ACT_MS);
+  };
+
   return (
     <div className={styles.void}>
       {/* 어둠 속에서 새어 나오는 빛과 발치의 안개 */}
@@ -79,20 +100,26 @@ const EventScene: React.FC<{ modal: Extract<FacilityModal, { type: 'EVENT' }>; l
       <div className={styles.voidMist} aria-hidden="true" />
 
       <div className={styles.voidRow}>
-        {/* 마주친 존재. 형체는 흐릿하고 눈만 보인다. */}
-        <div className={styles.stranger} aria-hidden="true">
-          <span className={styles.strangerShade} />
-          <span className={styles.strangerIcon}><EventGlyph id={ev.icon} size={72} /></span>
-          <span className={styles.strangerEyes}><i /><i /></span>
-        </div>
+        {/* 마주친 존재. 형체는 흐릿하고 눈만 보인다. 고르고 나면 그 자리에 몸짓이 펼쳐진다. */}
+        {acting ? (
+          <div className={styles.actStage} aria-hidden="true">
+            <EventAct action={acting} />
+          </div>
+        ) : (
+          <div className={styles.stranger} aria-hidden="true">
+            <span className={styles.strangerShade} />
+            <span className={styles.strangerIcon}><EventGlyph id={ev.icon} size={72} /></span>
+            <span className={styles.strangerEyes}><i /><i /></span>
+          </div>
+        )}
         <div className={styles.voidSpeech}>
-          <span className={styles.voidWho}>{ev.title[lang]}</span>
-          <p className={styles.voidLine}>{ev.body[lang]}</p>
+          <span className={styles.voidWho}>{acting ? ACTION_META[acting].name[lang] : ev.title[lang]}</span>
+          <p className={styles.voidLine}>{acting ? ACTION_META[acting].desc[lang] : ev.body[lang]}</p>
         </div>
         <span className={styles.voidGold}><Pix icon={Coins} color="var(--gold)" /><span className="num">{gold}</span></span>
       </div>
 
-      {!outcome && (
+      {!outcome && !acting && (
         <div className={styles.voidChoices}>
           {ev.choices.map((choice, i) => {
             // 고르기 전에 무엇을 얼마의 확률로 얻고 잃는지 그대로 보여준다
@@ -103,7 +130,7 @@ const EventScene: React.FC<{ modal: Extract<FacilityModal, { type: 'EVENT' }>; l
                 key={i}
                 className={styles.voidChoice}
                 disabled={poor}
-                onClick={() => chooseEvent(modal.id, i)}
+                onClick={() => choose(i)}
               >
                 <span className={styles.voidChoiceBody}>
                   <span className={styles.voidChoiceLabel}>

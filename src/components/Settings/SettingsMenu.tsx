@@ -14,7 +14,7 @@ type Props = {
 };
 
 const SettingsMenu: React.FC<Props> = ({ embedded = false }) => {
-  const { settings, updateSettings, closeSettings } = useGameStore();
+  const { settings, updateSettings, closeSettings, resetSettings } = useGameStore();
   const t = TRANSLATIONS[settings.language];
   const [activeTab, setActiveTab] = useState<TabType>('GAME');
   const [rebindingKey, setRebindingKey] = useState<keyof KeyBindings | null>(null);
@@ -110,6 +110,17 @@ const SettingsMenu: React.FC<Props> = ({ embedded = false }) => {
           <span className={styles.toggleKnob} aria-hidden="true" />
           <span className={styles.toggleText}>{settings.effects === 'OFF' ? t.effectsOffState : t.effectsOn}</span>
         </button>
+      </div>
+
+      <div className={styles.settingGroup}>
+        <div className={styles.labelRow}>
+          <span className={styles.label}>{tx(settings.language, '소리 크기', 'Sound volume')}</span>
+          <span className={`${styles.value} num`}>
+            {settings.sfxVolume === 0 ? tx(settings.language, '끔', 'Off') : `${settings.sfxVolume}%`}
+          </span>
+        </div>
+        <input type="range" min="0" max="100" step="5" value={settings.sfxVolume}
+          onChange={(e) => updateSettings({ sfxVolume: parseInt(e.target.value) })} className={styles.slider} />
       </div>
 
       <div className={styles.settingGroup}>
@@ -227,6 +238,16 @@ const SettingsMenu: React.FC<Props> = ({ embedded = false }) => {
           {activeTab === 'CONTROLS' && renderControlSettings()}
           {activeTab === 'LANGUAGE' && renderLanguageSettings()}
           {activeTab === 'STATS' && renderStats()}
+          {(activeTab === 'GAME' || activeTab === 'CONTROLS') && (
+            <div className={styles.resetRow}>
+              <button className="btn btn-ghost" onClick={resetSettings}>
+                {tx(settings.language, '기본값으로', 'Restore defaults')}
+              </button>
+              <span className={styles.resetHint}>
+                {tx(settings.language, '설정은 이 브라우저에 저장돼요.', 'Settings are saved in this browser.')}
+              </span>
+            </div>
+          )}
         </div>
         {!embedded && (
           <div className={styles.footer}>

@@ -4,6 +4,10 @@ import { useGameStore } from '../../store/useGameStore';
 import { tx } from '../../core/i18n';
 import { TRINKETS, TRINKET_GROUPS } from '../../core/items/trinkets';
 import type { Trinket } from '../../core/items/trinkets';
+import { ACTION_META, EVENT_ACTIONS, eventsUsing } from '../../core/dungeon/eventActions';
+import type { EventActionId } from '../../core/dungeon/eventActions';
+import { findEvent } from '../../core/dungeon/events';
+import { EventAct } from '../Dungeon/EventAct';
 import type { Rarity } from '../../types/dungeon';
 import { Pix } from '../common/GameIcons';
 import { TrinketGlyph } from '../common/ItemGlyph';
@@ -31,10 +35,21 @@ const RARITY_NAME: Record<Rarity, [string, string]> = {
   LEGENDARY: ['전설', 'Legendary'],
 };
 
+type CodexTab = 'TRINKET' | 'ACTION';
+
 export const CodexScreen: React.FC = () => {
   const lang = useGameStore(s => s.settings.language);
   const setStatus = useGameStore(s => s.setStatus);
+  const [tab, setTab] = useState<CodexTab>('TRINKET');
   const [picked, setPicked] = useState<string>(TRINKETS[0].id);
+  const [action, setAction] = useState<EventActionId>(EVENT_ACTIONS[0]);
+  // 같은 몸짓을 다시 눌렀을 때도 처음부터 다시 돌게 하는 값
+  const [replay, setReplay] = useState(0);
+
+  const showAction = (id: EventActionId) => {
+    setAction(id);
+    setReplay(n => n + 1);
+  };
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -52,12 +67,24 @@ export const CodexScreen: React.FC = () => {
   return (
     <div className={styles.screen}>
       <div className={styles.book}>
-        {/* 왼쪽 면: 고른 물건 하나를 크게 */}
+        {/* 왼쪽 면: 고른 것 하나를 크게 */}
         <div className={styles.page}>
           <div className={styles.tabs}>
-            <span className={`${styles.tab} ${styles.tabOn}`}>{tx(lang, '장신구', 'Trinkets')}</span>
+            <button
+              className={`${styles.tab} ${tab === 'TRINKET' ? styles.tabOn : ''}`}
+              onClick={() => setTab('TRINKET')}
+            >
+              {tx(lang, '장신구', 'Trinkets')}
+            </button>
+            <button
+              className={`${styles.tab} ${tab === 'ACTION' ? styles.tabOn : ''}`}
+              onClick={() => setTab('ACTION')}
+            >
+              {tx(lang, '상호작용', 'Interactions')}
+            </button>
           </div>
 
+          {tab === 'TRINKET' && (
           <article className={styles.detail}>
             <div className={styles.detailHead}>
               <TrinketGlyph id={current.id} size={48} />
@@ -77,11 +104,36 @@ export const CodexScreen: React.FC = () => {
               {cursed && <li className={styles.cursedNote}>{tx(lang, '대가가 따르는 저주받은 물건이다.', 'A cursed thing. It takes its due.')}</li>}
             </ul>
           </article>
+          )}
+
+          {tab === 'ACTION' && (
+          <article className={styles.detail}>
+            <div className={styles.actView}>
+              <EventAct action={action} playKey={replay} />
+            </div>
+            <h2 className={styles.detailName}>{ACTION_META[action].name[lang]}</h2>
+            <p className={styles.detailDesc}>{ACTION_META[action].desc[lang]}</p>
+            <ul className={styles.detailNotes}>
+              <li>
+                {tx(lang, '이 몸짓이 나오는 곳', 'Where you see it')}
+                {': '}
+                {eventsUsing(action).map(id => findEvent(id).title[lang]).join(', ')}
+              </li>
+            </ul>
+            <button className="btn btn-ghost" onClick={() => showAction(action)}>
+              {tx(lang, '다시 보기', 'Play again')}
+            </button>
+          </article>
+          )}
 
           <p className={styles.notice}>
-            {tx(lang,
-              '장신구는 상점과 전투 보상, 라인 클리어 뽑기에서 얻어요. 손에 넣는 순간 바로 효과가 걸리고, 지니고 있는 것은 던전 화면 위쪽에 보여요.',
-              'Trinkets come from shops, fights and line clear draws. They take effect the moment you get them, and your belt is shown at the top of the dungeon.')}
+            {tab === 'TRINKET'
+              ? tx(lang,
+                '장신구는 상점과 전투 보상, 라인 클리어 뽑기에서 얻어요. 손에 넣는 순간 바로 효과가 걸리고, 지니고 있는 것은 던전 화면 위쪽에 보여요.',
+                'Trinkets come from shops, fights and line clear draws. They take effect the moment you get them, and your belt is shown at the top of the dungeon.')
+              : tx(lang,
+                '이벤트 방에서 선택지를 고르면 그 몸짓이 먼저 펼쳐지고, 그다음에 결과가 나와요. 여기에서 미리 전부 볼 수 있어요.',
+                'Pick a choice in an event room and its motion plays before the outcome. You can watch them all here.')}
           </p>
         </div>
 
@@ -90,10 +142,28 @@ export const CodexScreen: React.FC = () => {
           <header className={styles.gridHead}>
             <h1 className={styles.bookTitle}>{tx(lang, '도감', 'Codex')}</h1>
             <span className={styles.bookCount}>
-              {tx(lang, `${items.length}종`, `${items.length} entries`)}
+              {tab === 'TRINKET'
+                ? tx(lang, `${items.length}종`, `${items.length} entries`)
+                : tx(lang, `${EVENT_ACTIONS.length}가지`, `${EVENT_ACTIONS.length} motions`)}
             </span>
           </header>
 
+          {tab === 'ACTION' && (
+            <div className={styles.actGrid}>
+              {EVENT_ACTIONS.map(id => (
+                <button
+                  key={id}
+                  className={`${styles.actCard} ${id === action ? styles.actCardOn : ''}`}
+                  onClick={() => showAction(id)}
+                >
+                  <EventAct action={id} playKey={id === action ? replay : 0} />
+                  <span className={styles.actName}>{ACTION_META[id].name[lang]}</span>
+                </button>
+              ))}
+            </div>
+          )}
+
+          {tab === 'TRINKET' && (
           <div className={styles.groups}>
             {groups.map(group => {
               const rows = items.filter(i => i.group === group.id);
@@ -117,6 +187,7 @@ export const CodexScreen: React.FC = () => {
               );
             })}
           </div>
+          )}
         </div>
       </div>
 

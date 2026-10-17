@@ -29,6 +29,7 @@ import { trinketEffects } from '../../core/items/effects';
 import { TRINKET_BY_ID } from '../../core/items/trinkets';
 import { TrinketGlyph } from '../common/ItemGlyph';
 import { ItemTip } from '../common/ItemTip';
+import { playSound, preloadSounds } from '../../core/audio';
 import styles from './Battle.module.css';
 
 type Phase = 'INTRO' | 'FIGHT' | 'WIN' | 'LOSE';
@@ -78,6 +79,7 @@ type TetrisOps = {
   plantBomb: (fuse: number) => boolean;
   tickBombs: () => number;
   queueGarbage: (lines: number) => void;
+  stackHeight: () => number;
 };
 
 /** 3, 2, 1, 시작 */
@@ -213,10 +215,22 @@ const Duel: React.FC<{ encounter: Encounter }> = ({ encounter }) => {
   const [frenzied, setFrenzied] = useState(false);
   const [attacksDone, setAttacksDone] = useState(0);
 
+  useEffect(() => {
+    preloadSounds([
+      'move', 'rotate', 'hold', 'harddrop', 'lock',
+      'clear1', 'clear2', 'clear3', 'tetris', 'tspin', 'perfect',
+      'hit', 'hitbig', 'garbage', 'shield', 'shieldbreak',
+      'skillready', 'cast', 'topout', 'win', 'lose',
+    ]);
+  }, []);
+
   const changePhase = useCallback((next: Phase) => {
     phaseRef.current = next;
     setPhase(next);
-    if (next === 'WIN' || next === 'LOSE') setEndedAt(Date.now());
+    if (next === 'WIN' || next === 'LOSE') {
+      setEndedAt(Date.now());
+      playSound(next === 'WIN' ? 'win' : 'lose');
+    }
   }, []);
 
   const pushPopup = useCallback((text: string, kind: Popup['kind']) => {
@@ -266,6 +280,7 @@ const Duel: React.FC<{ encounter: Encounter }> = ({ encounter }) => {
     const until = Date.now() + CAST_MS;
     castUntil.current = until;
     setCastUntilAt(until);
+    playSound('cast');
     setCast({ id, family, tier });
     window.setTimeout(() => setCast(cur => (cur?.id === id ? null : cur)), CAST_MS);
   }, []);
@@ -278,6 +293,7 @@ const Duel: React.FC<{ encounter: Encounter }> = ({ encounter }) => {
     tArmor: mods.has('T_ARMOR'),
     trinkets: tr,
     playerHpRatio: () => (maxHp > 0 ? hp / maxHp : 1),
+    stackHeight: () => tetrisOps.current?.stackHeight() ?? 0,
     enemyHpRatio: () => (encounter.maxHp > 0 ? enemyHpRef.current / encounter.maxHp : 1),
     fighting: () => phaseRef.current === 'FIGHT',
     hitEnemy,
@@ -449,14 +465,15 @@ const Duel: React.FC<{ encounter: Encounter }> = ({ encounter }) => {
     mirrorIntervalMs: mods.has('MIRROR') ? params.mirrorMs : null,
     lockDelayMs: mods.has('STICKY') ? 0 : LOCK_DELAY_MS,
     hexEvery: mods.has('HEX') ? params.hexEvery : 0,
+    bagExtra: tr.bagExtra,
     onLock,
     onTopOut,
     onMirror,
   });
-  const { queueGarbage, drillRows, convertGarbage, currentCombo, seedDig, plantBomb, tickBombs } = tetris;
+  const { queueGarbage, drillRows, convertGarbage, currentCombo, seedDig, plantBomb, tickBombs, stackHeight } = tetris;
   useEffect(() => {
-    tetrisOps.current = { drillRows, convertGarbage, currentCombo, plantBomb, tickBombs, queueGarbage };
-  }, [drillRows, convertGarbage, currentCombo, plantBomb, tickBombs, queueGarbage]);
+    tetrisOps.current = { drillRows, convertGarbage, currentCombo, plantBomb, tickBombs, queueGarbage, stackHeight };
+  }, [drillRows, convertGarbage, currentCombo, plantBomb, tickBombs, queueGarbage, stackHeight]);
 
   // 이번 시련의 목표 수치
   const trialGoal = trial === 'BOMB' ? spec.bombGoal

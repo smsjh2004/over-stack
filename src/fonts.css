@@ -1,0 +1,39 @@
+/*
+ * 글꼴.
+ *
+ * galmuri 패키지가 함께 주는 CSS는 9종을 전부 불러온다. 쓰지도 않는 글꼴까지 받아서
+ * 배포물이 41MB였다. 실제로 쓰는 것은 Galmuri11(보통·굵게), Galmuri14, GalmuriMono11 넷뿐이다.
+ * ttf는 woff2와 같은 글꼴을 열 배 큰 파일로 담고 있어 뺐다. woff2는 2016년 이후 모든 브라우저가 읽는다.
+ */
+
+@font-face {
+  font-family: Galmuri11;
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: local('Galmuri11 Regular'), url('galmuri/dist/Galmuri11.woff2') format('woff2');
+}
+
+@font-face {
+  font-family: Galmuri11;
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: local('Galmuri11 Bold'), url('galmuri/dist/Galmuri11-Bold.woff2') format('woff2');
+}
+
+@font-face {
+  font-family: Galmuri14;
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: local('Galmuri14 Regular'), url('galmuri/dist/Galmuri14.woff2') format('woff2');
+}
+
+@font-face {
+  font-family: GalmuriMono11;
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: local('GalmuriMono11 Regular'), url('galmuri/dist/GalmuriMono11.woff2') format('woff2');
+}

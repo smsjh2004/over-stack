@@ -170,3 +170,114 @@
   flex: 1 1 340px;
   max-width: 520px;
 }
+
+/* ── 자유 연습 강화 패널 ── */
+
+.freeUpgrade {
+  width: 190px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.upRows {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.upRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  padding: 2px 4px;
+  font-family: var(--f-11);
+  font-size: 12px;
+  background: var(--slot);
+  box-shadow: inset var(--px) 0 0 0 var(--fam, transparent);
+}
+
+.upName {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--text-2);
+}
+
+.upStep {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.upButton {
+  width: 18px;
+  height: 18px;
+  font-family: var(--f-11);
+  font-size: 12px;
+  line-height: 1;
+  color: var(--text);
+  background: var(--panel-2);
+  box-shadow: var(--outline);
+  cursor: pointer;
+}
+
+.upButton:hover:not(:disabled) {
+  background: var(--gold);
+  color: var(--ink);
+}
+
+.upButton:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+.upLevel {
+  min-width: 20px;
+  font-size: 12px;
+  text-align: center;
+  color: var(--gold);
+}
+
+.upButtons {
+  display: flex;
+  gap: 4px;
+}
+
+/* 줄을 지울 때 판 위에 뜨는 데미지 숫자 */
+.freePops {
+  position: absolute;
+  top: 38%;
+  left: 0;
+  right: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  pointer-events: none;
+}
+
+.freePop {
+  font-size: 24px;
+  color: var(--danger);
+  text-shadow: 2px 2px 0 var(--ink);
+  animation: freePop 0.9s steps(5) forwards;
+}
+
+@keyframes freePop {
+  from { opacity: 1; transform: translateY(0); }
+  to { opacity: 0; transform: translateY(-26px); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .freePop { animation: none; }
+}
+
+/* 스킬 칸 아래 한 줄 설명 */
+.skillHint {
+  font-family: var(--f-11);
+  font-size: 12px;
+  line-height: 1.4;
+  color: var(--text-3);
+}

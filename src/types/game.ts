@@ -31,6 +31,8 @@ export type GameSettings = {
   gridColor: string;
   language: Language;
   effects: EffectLevel;
+  /** 소리 크기 0~100. 0이면 소리를 내지 않는다. */
+  sfxVolume: number;
 };
 
 export type GameStatus = 'MENU' | 'SETTINGS' | 'STATS' | 'TRAINING' | 'CODEX' | 'MODE' | 'BOON' | 'DUNGEON' | 'BATTLE' | 'GAMEOVER' | 'VICTORY';

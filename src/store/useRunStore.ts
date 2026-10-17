@@ -14,8 +14,9 @@ import {
   getPlacementCells, isPerfectClear, isPerfectFit,
 } from '../core/dungeon/rules';
 import type { PlacementError } from '../core/dungeon/rules';
-import { pick, randInt, uid } from '../core/random';
+import { pick, randInt, shuffle, uid } from '../core/random';
 import { TIPS } from '../core/tips';
+import { playSound } from '../core/audio';
 import { TRINKETS, TRINKET_BY_ID } from '../core/items/trinkets';
 import { HAND_SOFT_CAP, trinketEffects } from '../core/items/effects';
 export { HAND_SOFT_CAP };
@@ -89,7 +90,7 @@ export type PlaceAnim = {
   breached: boolean;
 };
 
-interface RunData {
+export interface RunData {
   act: number;
   turn: number;
   hp: number;
@@ -201,7 +202,52 @@ interface RunStore extends RunData {
   clearActIntro: () => void;
   /** 라인 클리어 보상 뽑기에서 카드 하나를 고른다 */
   chooseDraw: (modalId: string, index: number) => void;
+  /** 장신구 고르기 창에서 하나를 고른다 */
+  pickTrinket: (modalId: string, index: number) => void;
+  /** 저장해 둔 런을 불러와 던전으로 들어간다 */
+  resumeRun: (data: RunData) => void;
 }
+
+const SAVE_KEY = 'overstack.run.v1';
+/** 저장 형식이 바뀌면 이 수를 올린다. 예전 저장은 버린다. */
+const SAVE_VERSION = 1;
+
+export type SavedRun = { version: number; savedAt: number; data: RunData };
+
+/**
+ * 진행 중인 런을 브라우저에 남긴다.
+ *
+ * 한 런이 20~30분이라 탭을 닫으면 그대로 사라졌다. 던전 화면에서 조용한 순간마다
+ * (전투도, 배치 연출도 없을 때) 지금 상태를 통째로 적어 둔다. 전투 도중에는 적지 않으므로,
+ * 전투 중에 창을 닫으면 그 전투를 시작하기 직전으로 돌아간다.
+ */
+export const loadSavedRun = (): SavedRun | null => {
+  try {
+    const raw = localStorage.getItem(SAVE_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as Partial<SavedRun>;
+    if (parsed.version !== SAVE_VERSION || !parsed.data || !parsed.data.map) return null;
+    return parsed as SavedRun;
+  } catch {
+    return null;
+  }
+};
+
+export const clearSavedRun = () => {
+  try {
+    localStorage.removeItem(SAVE_KEY);
+  } catch {
+    // 저장소를 못 써도 게임은 그대로 진행한다
+  }
+};
+
+const writeSavedRun = (data: RunData) => {
+  try {
+    localStorage.setItem(SAVE_KEY, JSON.stringify({ version: SAVE_VERSION, savedAt: Date.now(), data }));
+  } catch {
+    // 저장 실패는 무시한다
+  }
+};
 
 const t = (KR: string, EN: string): L => ({ KR, EN });
 
@@ -255,12 +301,24 @@ const fxOf = (d: RunData) => trinketEffects(d.trinkets);
  * 아직 지니지 않은 장신구 하나를 준다.
  * 다 모았으면 아무것도 주지 않는다.
  */
-const grantTrinket = (d: RunData, items: GainItem[]) => {
+const grantTrinket = (d: RunData) => {
   const pool = TRINKETS.filter(t => !d.trinkets.includes(t.id));
   if (pool.length === 0) return;
-  const trinket = pick(pool);
-  gainTrinket(d, trinket.id);
-  items.push({ kind: 'TRINKET', id: trinket.id });
+  gainTrinket(d, pick(pool).id);
+};
+
+/** 아직 지니지 않은 장신구 중에서 고를 거리를 뽑는다 */
+const trinketChoices = (d: RunData, count = 3): string[] =>
+  shuffle(TRINKETS.filter(t => !d.trinkets.includes(t.id))).slice(0, count).map(t => t.id);
+
+/**
+ * 장신구를 고르는 창을 연다.
+ * 후보가 모자라면 남은 것만 깔고, 하나도 없으면 창을 열지 않는다.
+ */
+const pushTrinketPick = (d: RunData, times: number) => {
+  const ids = trinketChoices(d);
+  if (ids.length === 0 || times <= 0) return;
+  d.modals.push({ type: 'PICK_TRINKET', id: uid('modal'), ids, left: times, total: times });
 };
 
 /**
@@ -287,6 +345,14 @@ const gainTrinket = (d: RunData, id: string) => {
   // 오만의 왕관: 강화 하나가 곧바로 만렙이 된다
   if (!before.maxOneUpgrade && after.maxOneUpgrade) maxRandomUpgrade(d);
   addLog(d, t(`${trinket.name.KR}을(를) 손에 넣었다`, `Gained ${trinket.name.EN}`), 'good');
+  playSound('trinket');
+  // 어디에서 얻었든 무엇을 얻었는지 창으로 보여준다. 상점이나 뽑기 위에 바로 뜨도록 맨 앞에 넣는다.
+  d.modals.unshift({
+    type: 'GAIN',
+    id: uid('modal'),
+    title: { KR: '장신구를 얻었다', EN: 'Trinket gained' },
+    items: [{ kind: 'TRINKET', id }],
+  });
 };
 
 /**
@@ -415,6 +481,7 @@ const resolveClears = (d: RunData, perfectFit: boolean): number[] => {
   cols.forEach(c => { d.purified[c] = true; });
   d.stats.columnsCleared += n;
   addLog(d, t(`라인 클리어 ${n}줄! 보상 뽑기 ${n}회`, `${n} line(s) cleared! ${n} reward draw(s)`), 'good');
+  playSound('columnclear');
 
   d.clearCount += n;
 
@@ -497,6 +564,7 @@ const ensurePlayable = (d: RunData): boolean => {
 const strandRun = (d: RunData) => {
   if (d.stranded) return;
   d.stranded = true;
+  playSound('stranded');
   d.currentEncounter = null;
   d.encounterQueue = [];
   d.deferredEncounters = [];
@@ -691,8 +759,7 @@ const applyEffect = (d: RunData, effect: EventEffect) => {
       }
     }
   }
-  const spare: GainItem[] = [];
-  for (let i = 0; i < (effect.trinkets ?? 0); i++) grantTrinket(d, spare);
+  for (let i = 0; i < (effect.trinkets ?? 0); i++) grantTrinket(d);
 };
 
 const applyRewardOption = (d: RunData, option: RewardOption) => {
@@ -751,6 +818,7 @@ const startAct = (d: RunData, act: number) => {
   d.deferredModals = [];
   // 1막은 시작 특전 화면이 있어서 따로 알리지 않는다. 2막부터 막 이름을 크게 띄운다.
   d.actIntro = act > 1 ? act : null;
+  if (act > 1) playSound('act');
   // 쓸 수 없는 시설은 지도에서 빼고 몬스터로 바꾼다
   stripBlockedFacilities(d);
   // 정찰병의 지도를 지니면 새 막의 표식이 처음부터 전부 보인다
@@ -850,10 +918,9 @@ export const useRunStore = create<RunStore>((set, get) => {
       if (boon.base) for (const [stat, lv] of Object.entries(boon.base)) {
         d.baseLevels[stat as BaseStat] = Math.max(d.baseLevels[stat as BaseStat], lv);
       }
-      // 장신구
-      const gained: GainItem[] = [];
+      // 장신구. 정해진 것은 그대로 주고, 무작위인 것은 세 개 중에서 고르게 한다.
       if (boon.trinket) gainTrinket(d, boon.trinket);
-      for (let i = 0; i < (boon.trinkets ?? 0); i++) grantTrinket(d, gained);
+      if (boon.trinkets) pushTrinketPick(d, boon.trinkets);
       // 대가와 덤으로 붙는 규칙들
       if (boon.curse) d.cursedBattles += boon.curse;
       if (boon.weakFoes) d.weakFoes += boon.weakFoes;
@@ -872,6 +939,11 @@ export const useRunStore = create<RunStore>((set, get) => {
       addLog(d, t(`시작 특전: ${boon.name.KR} (${boon.desc.KR})`, `Boon: ${boon.name.EN} (${boon.desc.EN})`), 'good');
       addLog(d, t('1막 시작. 밝혀진 칸에 블록을 놓아 오른쪽 끝 보스 관문까지 개척하세요. 관문에 블록이 닿으면 보스전이 시작돼요.', 'Act 1. Place blocks on lit cells toward the boss gate. Touch the gate with a block to start the boss fight.'));
       set(d);
+      useGameStore.getState().setStatus('DUNGEON');
+    },
+
+    resumeRun: (data) => {
+      set({ ...data, placeAnim: null });
       useGameStore.getState().setStatus('DUNGEON');
     },
 
@@ -956,6 +1028,7 @@ export const useRunStore = create<RunStore>((set, get) => {
       const cost = upgradeCost(next);
       if (!free && s.gold < cost) return false;
       const d = snapshot(s);
+      playSound('upgrade');
       if (campFree) d.campFreeUsed = true;
       else if (free) d.tickets -= 1;
       else d.gold -= cost;
@@ -992,6 +1065,7 @@ export const useRunStore = create<RunStore>((set, get) => {
       const cost = baseUpgradeCost(next);
       if (!free && s.gold < cost) return false;
       const d = snapshot(s);
+      playSound('upgrade');
       if (campFree) d.campFreeUsed = true;
       else if (free) d.tickets -= 1;
       else d.gold -= cost;
@@ -1058,6 +1132,23 @@ export const useRunStore = create<RunStore>((set, get) => {
         ? d.modals.map(m => (m.id === modalId && m.type === 'DRAW'
           ? { ...m, left, cards: dealCards(d, m.lines) }
           : m))
+        : d.modals.filter(m => m.id !== modalId);
+      commit(d);
+    },
+
+    pickTrinket: (modalId, index) => {
+      const s = get();
+      const modal = s.modals.find(m => m.id === modalId);
+      if (!modal || modal.type !== 'PICK_TRINKET') return;
+      const id = modal.ids[index];
+      if (!id || !TRINKET_BY_ID[id]) return;
+      const d = snapshot(s);
+      gainTrinket(d, id);
+      // 고를 차례가 남았으면 새 후보를 깔고, 아니면 창을 닫는다
+      const left = modal.left - 1;
+      const next = left > 0 ? trinketChoices(d) : [];
+      d.modals = left > 0 && next.length > 0
+        ? d.modals.map(m => (m.id === modalId && m.type === 'PICK_TRINKET' ? { ...m, left, ids: next } : m))
         : d.modals.filter(m => m.id !== modalId);
       commit(d);
     },
@@ -1139,6 +1230,7 @@ export const useRunStore = create<RunStore>((set, get) => {
         });
       }
       if (changes.length === 0) changes.push({ text: t('바뀐 것은 없다', 'Nothing changed'), good: true });
+      playSound(good ? 'good' : 'bad');
       d.modals = d.modals.map(m => (m.id === modalId && m.type === 'EVENT' ? { ...m, outcome: { text, good, changes } } : m));
       set(d);
     },
@@ -1190,6 +1282,7 @@ export const useRunStore = create<RunStore>((set, get) => {
       const d = snapshot(s);
       // 불면의 서약: 불 앞에 앉아도 아무 일도 일어나지 않는다
       const amount = d.noCamp ? 0 : CAMP_HEAL * (modal.bonus ? 2 : 1);
+      playSound(d.noCamp ? 'deny' : 'rest');
       heal(d, amount);
       addLog(d, d.noCamp
         ? t('불 앞에 앉았지만 잠이 오지 않는다', 'You sit by the fire but cannot rest')
@@ -1328,7 +1421,7 @@ export const useRunStore = create<RunStore>((set, get) => {
       // 광부의 곡괭이: 이긴 전투마다 블록을 더 준다
       for (let i = 0; i < fxOf(d).extraWinBlocks; i++) grantBlock(d, items);
       // 엘리트와 보스는 장신구를 떨어뜨린다
-      if (enc.kind !== 'NORMAL') grantTrinket(d, items);
+      if (enc.kind !== 'NORMAL') grantTrinket(d);
       // 엘리트·보스는 대형 블록을 하나 더 준다
       if (enc.kind !== 'NORMAL') {
         const big = createRewardCard('EPIC');
@@ -1362,4 +1455,27 @@ export const useRunStore = create<RunStore>((set, get) => {
       commit(d);
     },
   };
+});
+
+/**
+ * 저장할 만한 순간인지 보고, 그렇다면 지금 상태를 적는다.
+ * 던전 화면이면서 전투도 배치 연출도 없고, 고립으로 끝나지도 않은 때만 적는다.
+ */
+const maybeSaveRun = () => {
+  const s = useRunStore.getState();
+  if (useGameStore.getState().status !== 'DUNGEON') return;
+  if (s.currentEncounter || s.placeAnim || s.stranded || s.startedAt === 0) return;
+  writeSavedRun(snapshot(s));
+};
+
+useRunStore.subscribe(maybeSaveRun);
+
+useGameStore.subscribe((game, prev) => {
+  if (game.status === prev.status) return;
+  // 런이 끝났거나 메뉴로 돌아왔으면 저장을 지운다
+  if (game.status === 'GAMEOVER' || game.status === 'VICTORY' || game.status === 'MENU') {
+    clearSavedRun();
+    return;
+  }
+  maybeSaveRun();
 });

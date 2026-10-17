@@ -1,7 +1,7 @@
 import { CURSE_COLOR, CURSE_SHAPES, TETROMINOS, GRID_WIDTH, GRID_HEIGHT, BUFFER_HEIGHT, TOTAL_HEIGHT, SRS_KICKS, SRS_KICKS_I } from './constants';
 import { TetrominoGenerator } from './TetrominoGenerator';
 import type { Piece } from './constants';
-import type { PieceKind } from '../types/tetromino';
+import type { PieceKind, TetrominoType } from '../types/tetromino';
 
 export const GARBAGE_COLOR = '#3d4148';
 /** 폭탄 칸 색. 방해줄보다 붉게 해서 바로 눈에 띄게 한다. */
@@ -106,6 +106,19 @@ export class TetrisEngine {
 
   setHexEvery(n: number): void {
     this.hexEvery = n;
+  }
+
+  /** 가방마다 더 넣을 블록을 정한다 (긴 미노 교본) */
+  setBagExtra(type: TetrominoType | null): void {
+    this.generator.setExtra(type);
+  }
+
+  /** 바닥부터 가장 높이 쌓인 칸까지의 줄 수 */
+  stackHeight(): number {
+    for (let y = 0; y < TOTAL_HEIGHT; y++) {
+      if (this.grid[y].some(cell => cell !== null)) return TOTAL_HEIGHT - y;
+    }
+    return 0;
   }
 
   private spawnCurse(): Piece {

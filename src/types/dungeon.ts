@@ -84,7 +84,19 @@ export type DungeonModal =
       /** 전체 뽑기 횟수 */
       total: number;
       cards: DrawCard[];
-    };
+    }
+  | PickTrinketModal;
+
+/** 장신구 세 개 중 하나를 고른다. left가 0이 되면 닫힌다. */
+export type PickTrinketModal = {
+  type: 'PICK_TRINKET'; id: string;
+  /** 지금 깔린 후보 */
+  ids: string[];
+  /** 남은 고르기 횟수 (지금 것 포함) */
+  left: number;
+  /** 전체 고르기 횟수 */
+  total: number;
+};
 
 /** 모달 대신 별도 화면으로 진행하는 방 */
 export type FacilityModal = Extract<DungeonModal, { type: 'SHOP' | 'CAMP' | 'EVENT' }>;
