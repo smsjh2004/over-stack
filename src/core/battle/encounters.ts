@@ -1,5 +1,6 @@
 import { pick, randInt, shuffle, uid } from '../random';
 import type { TrialId, TrialPenaltyId } from './trial';
+import { ascensionRules } from './ascension';
 
 export type EncounterKind = 'NORMAL' | 'ELITE' | 'BOSS';
 
@@ -377,6 +378,8 @@ type EncounterOptions = {
   rewardMult?: number;
   title?: { KR: string; EN: string } | null;
   roomNotes?: { KR: string; EN: string }[];
+  /** 난이도 모드 단계 (0이면 난이도 모드가 아니다) */
+  ascension?: number;
 };
 
 export const createEncounter = (kind: EncounterKind, act: number, opts: EncounterOptions = {}): Encounter => {
@@ -389,6 +392,7 @@ export const createEncounter = (kind: EncounterKind, act: number, opts: Encounte
   let lines: [number, number] = base.lines;
   let modifiers: ModifierId[] = [];
   let archetype: Archetype | null = null;
+  const asc = ascensionRules(opts.ascension ?? 0);
 
   switch (kind) {
     case 'NORMAL': {
@@ -410,7 +414,9 @@ export const createEncounter = (kind: EncounterKind, act: number, opts: Encounte
       interval = Math.round(interval * 0.9);
       lines = [lines[0] + 1, lines[1] + 1];
       // 엘리트는 막과 상관없이 변형 규칙 하나만 건다 (2026-09-28)
-      modifiers = rollModifiers(act, 1);
+      modifiers = rollModifiers(act, 1 + asc.eliteMods);
+      // 난이도 모드 8단계부터 엘리트가 저주 미노까지 던진다
+      if (asc.eliteHex && !modifiers.includes('HEX')) modifiers = [...modifiers, 'HEX'];
       break;
     case 'BOSS': {
       const boss = pick(BOSSES[a]);
@@ -419,7 +425,7 @@ export const createEncounter = (kind: EncounterKind, act: number, opts: Encounte
       lines = [lines[0] + 1, lines[1] + 1];
       // 보스마다 변형 규칙이 고정이고, 일부는 막 규칙 안에서 무작위로 뽑는다.
       // 심연에서는 층수만큼 규칙이 하나씩 더 붙는다.
-      const extraMods = (boss.random ?? 0) + endlessTier(act);
+      const extraMods = (boss.random ?? 0) + endlessTier(act) + asc.bossMods;
       modifiers = extraMods > 0
         ? rollModifiers(act, extraMods, { bossOnly: true, fixed: boss.mods })
         : [...boss.mods];
@@ -448,6 +454,13 @@ export const createEncounter = (kind: EncounterKind, act: number, opts: Encounte
     interval = Math.round(interval * Math.max(ENDLESS_INTERVAL_MIN, ENDLESS_INTERVAL_STEP ** endless));
     const add = Math.floor(endless / ENDLESS_LINES_EVERY);
     if (add > 0) lines = [lines[0] + add, lines[1] + add];
+  }
+
+  // 난이도 모드: 단계마다 체력이 오르고 공격이 잦고 무거워진다
+  if (asc.level > 0) {
+    hpMul *= asc.hpMul;
+    interval = Math.round(interval * asc.intervalMul);
+    if (asc.extraLines > 0) lines = [lines[0] + asc.extraLines, lines[1] + asc.extraLines];
   }
 
   hpMul *= 1 + (opts.hpBonus ?? 0);

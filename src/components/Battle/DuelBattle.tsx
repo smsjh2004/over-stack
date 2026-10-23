@@ -11,6 +11,7 @@ import type { Archetype, Encounter } from '../../core/battle/encounters';
 import { DAMAGE, DAMAGE_PER_GARBAGE_LINE } from '../../core/battle/damage';
 import { GRID_HEIGHT, TOTAL_HEIGHT } from '../../core/constants';
 import { tx } from '../../core/i18n';
+import { playSound } from '../../core/audio';
 import { uid } from '../../core/random';
 import { HpBar } from '../common/HpBar';
 import { EnemyGlyph, FamilyGlyph, ModifierGlyph, Pix } from '../common/GameIcons';
@@ -29,7 +30,6 @@ import { trinketEffects } from '../../core/items/effects';
 import { TRINKET_BY_ID } from '../../core/items/trinkets';
 import { TrinketGlyph } from '../common/ItemGlyph';
 import { ItemTip } from '../common/ItemTip';
-import { playSound, preloadSounds } from '../../core/audio';
 import styles from './Battle.module.css';
 
 type Phase = 'INTRO' | 'FIGHT' | 'WIN' | 'LOSE';
@@ -76,8 +76,6 @@ type TetrisOps = {
   drillRows: (n: number) => KindCounts;
   convertGarbage: () => number;
   currentCombo: () => number;
-  plantBomb: (fuse: number) => boolean;
-  tickBombs: () => number;
   queueGarbage: (lines: number) => void;
   stackHeight: () => number;
 };
@@ -182,14 +180,9 @@ const Duel: React.FC<{ encounter: Encounter }> = ({ encounter }) => {
   // 시련의 방. 적을 때리는 대신 과제를 풀고 빠져나간다.
   const trial = encounter.trial;
   const spec = trialSpec(encounter.act);
-  // 과제 진행도: 지운 줄, 캔 보물, 해체한 폭탄, T-스핀·테트리스 횟수
+  // 과제 진행도: 지운 줄, 캔 보물, T-스핀·테트리스 횟수
   const [progress, setProgress] = useState(0);
-  // 폭탄이 터진 횟수 (정해진 수를 넘기면 실패)
-  const [blown, setBlown] = useState(0);
-  // 폭탄 해체: 블록을 몇 개 놓았는가
-  const locksRef = useRef(0);
   const progressRef = useRef(0);
-  const blownRef = useRef(0);
   const trialDoneRef = useRef(false);
   const trialRef = useRef(trial);
   const specRef = useRef(spec);
@@ -215,15 +208,6 @@ const Duel: React.FC<{ encounter: Encounter }> = ({ encounter }) => {
   const [frenzied, setFrenzied] = useState(false);
   const [attacksDone, setAttacksDone] = useState(0);
 
-  useEffect(() => {
-    preloadSounds([
-      'move', 'rotate', 'hold', 'harddrop', 'lock',
-      'clear1', 'clear2', 'clear3', 'tetris', 'tspin', 'perfect',
-      'hit', 'hitbig', 'garbage', 'shield', 'shieldbreak',
-      'skillready', 'cast', 'topout', 'win', 'lose',
-    ]);
-  }, []);
-
   const changePhase = useCallback((next: Phase) => {
     phaseRef.current = next;
     setPhase(next);
@@ -246,7 +230,8 @@ const Duel: React.FC<{ encounter: Encounter }> = ({ encounter }) => {
   }, []);
 
   const hitEnemy = useCallback((damage: number, big = false) => {
-    if (damage <= 0 || phaseRef.current !== 'FIGHT') return;
+    // 시련에는 쓰러뜨릴 적이 없다. 끝은 과제 달성이나 시간 초과로만 난다.
+    if (damage <= 0 || phaseRef.current !== 'FIGHT' || trialRef.current) return;
     enemyHpRef.current = Math.max(0, enemyHpRef.current - damage);
     lastHitAt.current = Date.now();
     setEnemyHp(Math.ceil(enemyHpRef.current));
@@ -280,7 +265,6 @@ const Duel: React.FC<{ encounter: Encounter }> = ({ encounter }) => {
     const until = Date.now() + CAST_MS;
     castUntil.current = until;
     setCastUntilAt(until);
-    playSound('cast');
     setCast({ id, family, tier });
     window.setTimeout(() => setCast(cur => (cur?.id === id ? null : cur)), CAST_MS);
   }, []);
@@ -347,7 +331,8 @@ const Duel: React.FC<{ encounter: Encounter }> = ({ encounter }) => {
     const desc = describeClear(info);
     if (desc) {
       const combo = info.combo > 0 ? ` · ${info.combo} Combo` : '';
-      setAction({ id: uid('act'), text: `${desc.text}${combo}${info.isPerfectClear ? ' · PERFECT' : ''}`, type: desc.type });
+      const b2b = info.backToBack ? ' · B2B' : '';
+      setAction({ id: uid('act'), text: `${desc.text}${b2b}${combo}${info.isPerfectClear ? ' · PERFECT' : ''}`, type: desc.type });
     }
     // 특수 전투 규칙
     // 시련: 과제 진행을 센다
@@ -355,20 +340,6 @@ const Duel: React.FC<{ encounter: Encounter }> = ({ encounter }) => {
     if (t && phaseRef.current === 'FIGHT' && !trialDoneRef.current) {
       const sp = specRef.current;
       let gained = 0;
-      if (t === 'BOMB') {
-        locksRef.current += 1;
-        const ops = tetrisOps.current;
-        const exploded = ops?.tickBombs() ?? 0;
-        if (exploded > 0) {
-          blownRef.current += exploded;
-          setBlown(blownRef.current);
-          ops?.queueGarbage(exploded * 3);
-          showFlash(tx(lang, `폭탄 폭발! (${blownRef.current}/${sp.bombAllowed})`, `Bomb! (${blownRef.current}/${sp.bombAllowed})`));
-        }
-        gained = info.defused;
-        if (gained > 0) showFlash(tx(lang, `폭탄 ${gained}개 해체`, `${gained} bomb(s) defused`));
-        if (locksRef.current % sp.bombEvery === 0) ops?.plantBomb(sp.bombFuse);
-      }
       if (t === 'DIG') gained = info.treasures;
       if (t === 'SPRINT') gained = info.lines;
       if (t === 'PUZZLE') gained = (info.isTSpin && !info.isTSpinMini && info.lines > 0) || info.lines === 4 ? 1 : 0;
@@ -376,13 +347,10 @@ const Duel: React.FC<{ encounter: Encounter }> = ({ encounter }) => {
         progressRef.current += gained;
         setProgress(progressRef.current);
       }
-      const goal = t === 'BOMB' ? sp.bombGoal : t === 'DIG' ? sp.digTreasures : t === 'SPRINT' ? sp.sprintLines : sp.puzzleGoal;
+      const goal = t === 'DIG' ? sp.digTreasures : t === 'SPRINT' ? sp.sprintLines : sp.puzzleGoal;
       if (progressRef.current >= goal) {
         trialDoneRef.current = true;
         changePhase('WIN');
-      } else if (t === 'BOMB' && blownRef.current >= sp.bombAllowed) {
-        trialDoneRef.current = true;
-        changePhase('LOSE');
       }
     }
 
@@ -405,6 +373,7 @@ const Duel: React.FC<{ encounter: Encounter }> = ({ encounter }) => {
     if (canceled > 0) pushPopup(tx(lang, `상쇄 ${canceled}`, `Blocked ${canceled}`), 'cancel');
     if (garbageBlocked > 0) {
       pushPopup(tx(lang, `방벽 ${garbageBlocked}줄 막음`, `Shield blocked ${garbageBlocked}`), 'cancel');
+      playSound('shield');
       setShieldTick(n => n + 1);
     }
     if (garbageTaken > 0) {
@@ -413,7 +382,7 @@ const Duel: React.FC<{ encounter: Encounter }> = ({ encounter }) => {
       setShake(true);
       window.setTimeout(() => setShake(false), 300);
     }
-  }, [lang, pushPopup, hitEnemy, chargeFrom, countClear, arch, isReady, activateSkill, showClearFx, isFrenzied, showFlash, changePhase, tr.garbageThorns]);
+  }, [lang, pushPopup, hitEnemy, chargeFrom, countClear, arch, isReady, activateSkill, showClearFx, isFrenzied, changePhase, tr.garbageThorns]);
 
   const onTopOut = useCallback(() => {
     if (phaseRef.current !== 'FIGHT') return;
@@ -470,16 +439,15 @@ const Duel: React.FC<{ encounter: Encounter }> = ({ encounter }) => {
     onTopOut,
     onMirror,
   });
-  const { queueGarbage, drillRows, convertGarbage, currentCombo, seedDig, plantBomb, tickBombs, stackHeight } = tetris;
+  const { queueGarbage, drillRows, convertGarbage, currentCombo, seedDig, stackHeight } = tetris;
   useEffect(() => {
-    tetrisOps.current = { drillRows, convertGarbage, currentCombo, plantBomb, tickBombs, queueGarbage, stackHeight };
-  }, [drillRows, convertGarbage, currentCombo, plantBomb, tickBombs, queueGarbage, stackHeight]);
+    tetrisOps.current = { drillRows, convertGarbage, currentCombo, queueGarbage, stackHeight };
+  }, [drillRows, convertGarbage, currentCombo, queueGarbage, stackHeight]);
 
   // 이번 시련의 목표 수치
-  const trialGoal = trial === 'BOMB' ? spec.bombGoal
-    : trial === 'DIG' ? spec.digTreasures
-      : trial === 'SPRINT' ? spec.sprintLines
-        : spec.puzzleGoal;
+  const trialGoal = trial === 'DIG' ? spec.digTreasures
+    : trial === 'SPRINT' ? spec.sprintLines
+      : spec.puzzleGoal;
 
   // 시련 제한 시간. 시련의 징표와 모래시계가 늘려 준다.
   const trialSeconds = spec.seconds + tr.trialSeconds;
@@ -498,11 +466,18 @@ const Duel: React.FC<{ encounter: Encounter }> = ({ encounter }) => {
     return () => clearTimeout(timer);
   }, [trial, phase, startedAt, trialSeconds, changePhase]);
 
-  // 발굴: 시련이 시작되면 방해줄을 깔고 보물을 묻는다
+  // 발굴: 시련이 시작되면 판을 방해줄로 거의 채우고, 맨 아래쪽에 보물을 묻는다
   useEffect(() => {
     if (phase !== 'FIGHT' || trial !== 'DIG') return;
-    seedDig(spec.digRows, spec.digTreasures);
-  }, [phase, trial, seedDig, spec.digRows, spec.digTreasures]);
+    seedDig(spec.digRows, spec.digTreasures, spec.digDepth);
+  }, [phase, trial, seedDig, spec.digRows, spec.digTreasures, spec.digDepth]);
+
+  // 숫자가 바뀔 때마다 북을 친다. 숫자가 줄수록 조금 높게, "시작!"은 징.
+  useEffect(() => {
+    if (phase !== 'INTRO' || introStep !== 'COUNT') return;
+    if (count > 0) playSound('count', 1 + (3 - count) * 0.06);
+    else playSound('go');
+  }, [phase, introStep, count]);
 
   // 카운트다운 3, 2, 1, 시작 → 전투
   useEffect(() => {
@@ -546,6 +521,7 @@ const Duel: React.FC<{ encounter: Encounter }> = ({ encounter }) => {
           setEnrageClock(enrageMsRef.current);
           if (!enragedRef.current && enrageMsRef.current >= encounter.enrageMs) {
             enragedRef.current = true;
+            playSound('enrage');
             const fxId = uid('enrage');
             setEnrageFx(fxId);
             window.setTimeout(() => setEnrageFx(cur => (cur === fxId ? null : cur)), ENRAGE_FX_MS);
@@ -606,7 +582,7 @@ const Duel: React.FC<{ encounter: Encounter }> = ({ encounter }) => {
       }
       if (e.key === 'F6') {
         onLock({
-          info: { lines: 1, rows: [TOTAL_HEIGHT - 1], isTSpin: false, isTSpinMini: false, isPerfectClear: false, combo: 0, pieceType: 'I', kinds: {}, treasures: 0, defused: 0 },
+          info: { lines: 1, rows: [TOTAL_HEIGHT - 1], isTSpin: false, isTSpinMini: false, isPerfectClear: false, combo: 0, backToBack: false, pieceType: 'I', kinds: {}, treasures: 0 },
           damage: 7, canceled: 0, garbageTaken: 0, garbageBlocked: 0,
         });
       }
@@ -616,7 +592,7 @@ const Duel: React.FC<{ encounter: Encounter }> = ({ encounter }) => {
           info: {
             lines: [4, 2, 2, 4, 0][n], rows: [TOTAL_HEIGHT - 1, TOTAL_HEIGHT - 2, TOTAL_HEIGHT - 3, TOTAL_HEIGHT - 4].slice(0, [4, 2, 2, 4, 0][n]),
             isTSpin: n === 1 || n === 4, isTSpinMini: false, isPerfectClear: n === 3,
-            combo: n === 2 ? 4 : 0, pieceType: n === 1 || n === 4 ? 'T' : 'I', kinds: {}, treasures: 0, defused: 0,
+            combo: n === 2 ? 4 : 0, backToBack: n === 3, pieceType: n === 1 || n === 4 ? 'T' : 'I', kinds: {}, treasures: 0,
           },
           damage: n === 4 ? 0 : 10, canceled: 0, garbageTaken: 0, garbageBlocked: 0,
         });
@@ -882,9 +858,6 @@ const Duel: React.FC<{ encounter: Encounter }> = ({ encounter }) => {
               <div className={styles.specialValue}>
                 {tx(lang, `${progress} / ${trialGoal} · ${trialLeft.toFixed(0)}초`, `${progress} / ${trialGoal} · ${trialLeft.toFixed(0)}s`)}
               </div>
-              {trial === 'BOMB' && (
-                <div className={styles.specialValue}>{tx(lang, `폭발 ${blown} / ${spec.bombAllowed}`, `Blown ${blown} / ${spec.bombAllowed}`)}</div>
-              )}
             </div>
           )}
           {trinkets.length > 0 && (
@@ -1031,8 +1004,7 @@ const Duel: React.FC<{ encounter: Encounter }> = ({ encounter }) => {
               <div className={styles.resultTitle}>{tx(lang, '탈출', 'Escaped')}</div>
               <dl className={styles.resultList}>
                 <div><dt>{TRIAL_META[trial].name[lang]}</dt><dd className="num">{progress} / {trialGoal}</dd></div>
-                <div><dt>{tx(lang, '골드', 'Gold')}</dt><dd className="num" style={{ color: 'var(--gold)' }}>+{spec.gold}</dd></div>
-                <div><dt>{tx(lang, '블록', 'Blocks')}</dt><dd className="num">+{spec.blocks}</dd></div>
+                <div><dt>{tx(lang, '보상', 'Reward')}</dt><dd style={{ color: 'var(--gold)' }}>{tx(lang, '나가면 공개', 'Revealed on leaving')}</dd></div>
               </dl>
               <button className="btn btn-primary" onClick={finish}>
                 {tx(lang, '나가기', 'Leave')} <kbd>Enter</kbd>

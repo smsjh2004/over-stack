@@ -13,6 +13,8 @@ export const DAMAGE = {
   SINGLE_COMBO_DAMAGE: 2,
   /** 콤보 1당 +10% */
   COMBO_RATE: 0.1,
+  /** 백투백: 테트리스·T-스핀이 이어질 때 줄 데미지에 곱해지는 보너스 (+50%) */
+  BACK_TO_BACK_RATE: 0.5,
 };
 
 /** 퍼펙트 클리어 보너스 데미지. 완전한 각인 같은 장신구가 더 올린다. */
@@ -82,5 +84,6 @@ export const calcDamage = (info: ClearInfo, levels: Levels, opts: DamageOptions 
   const raw = base + familyDamage(levels, kind) + (opts.flat?.[kind] ?? 0) + perfect;
   const comboRate = DAMAGE.COMBO_RATE + (opts.base?.COMBO ?? 0) * BASE_EFFECT.COMBO_PER_LEVEL + (opts.comboBonus ?? 0);
   const combo = 1 + Math.max(0, info.combo) * comboRate;
-  return Math.round(raw * combo * perfectMult * (opts.multiplier ?? 1));
+  const b2b = info.backToBack ? 1 + DAMAGE.BACK_TO_BACK_RATE : 1;
+  return Math.round(raw * combo * b2b * perfectMult * (opts.multiplier ?? 1));
 };

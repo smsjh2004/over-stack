@@ -3,8 +3,8 @@ import { ArrowLeft, Coins, Lock } from 'pixelarticons/react';
 import type { FacilityModal, ShopItemId } from '../../types/dungeon';
 import type { Language } from '../../types/game';
 import { tx } from '../../core/i18n';
-import { pick } from '../../core/random';
 import { playSound } from '../../core/audio';
+import { pick } from '../../core/random';
 import { sellPrice, shopFullPrice, shopPrice, useRunStore } from '../../store/useRunStore';
 import { TRINKET_BY_ID } from '../../core/items/trinkets';
 import { canPlaceAnywhere } from '../../core/dungeon/rules';
@@ -85,10 +85,10 @@ export const ShopScene: React.FC<{ modal: Extract<FacilityModal, { type: 'SHOP' 
   const [justBought, setJustBought] = useState<{ id: ShopItemId; price: number } | null>(null);
   const buy = (id: ShopItemId, price: number) => {
     const before = useRunStore.getState().gold;
-    playSound('coin');
     buyShopItem(modal.id, id);
     // 실제로 샀을 때만 표시한다 (골드가 모자라면 스토어가 그냥 돌아온다)
     if (useRunStore.getState().gold === before) return;
+    playSound('buy');
     setJustBought({ id, price });
     window.setTimeout(() => setJustBought(cur => (cur?.id === id ? null : cur)), BOUGHT_FX_MS);
   };

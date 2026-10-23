@@ -1,7 +1,9 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { ArrowLeft, Infinity as InfinityIcon, Lock, Skull, Sword } from 'pixelarticons/react';
 import { useGameStore } from '../../store/useGameStore';
 import { useRunStore } from '../../store/useRunStore';
+import { isAscensionUnlocked, useStatsStore } from '../../store/useStatsStore';
+import { MAX_ASCENSION, describeAscension } from '../../core/battle/ascension';
 import type { RunMode } from '../../store/useRunStore';
 import { tx } from '../../core/i18n';
 import { Pix, type PixIconType } from '../common/GameIcons';
@@ -34,15 +36,79 @@ const MODES: ModeCard[] = [
     mode: 'HARD',
     icon: Skull,
     name: ['난이도 모드', 'Ascension'],
-    desc: ['단계마다 규칙이 가혹해진다', 'Each step makes the rules harsher'],
-    locked: true,
+    desc: ['1~10단계. 단계마다 적이 세지고 규칙이 가혹해진다', 'Steps 1 to 10. Each step makes foes and rules harsher'],
+    locked: false,
   },
 ];
+
+/** 난이도 모드: 1~10단계 중 하나를 골라 들어간다 */
+const AscensionPick: React.FC<{ onBack: () => void }> = ({ onBack }) => {
+  const lang = useGameStore(s => s.settings.language);
+  const startRun = useRunStore(s => s.startRun);
+  const cleared = useStatsStore(s => s.ascensionCleared);
+  // 처음에는 아직 못 이긴 가장 낮은 단계를 고른다
+  const [level, setLevel] = useState(() => Math.min(MAX_ASCENSION, cleared + 1));
+  const rules = describeAscension(level);
+
+  return (
+    <div className={styles.screen}>
+      <header className={styles.head}>
+        <h1 className={styles.title}>{tx(lang, '난이도 모드', 'Ascension')}</h1>
+        <p className={styles.sub}>
+          {tx(lang, '단계를 이기면 다음 단계가 열려요. 앞 단계의 규칙은 그대로 남아요.',
+            'Win a step to open the next. Earlier rules stay in effect.')}
+        </p>
+      </header>
+
+      <div className={styles.ascGrid} role="radiogroup" aria-label={tx(lang, '난이도 단계', 'Ascension step')}>
+        {Array.from({ length: MAX_ASCENSION }, (_, i) => i + 1).map(n => {
+          const open = isAscensionUnlocked(n, cleared);
+          return (
+            <button
+              key={n}
+              role="radio"
+              aria-checked={level === n}
+              disabled={!open}
+              className={`${styles.ascStep} ${level === n ? styles.ascStepOn : ''} ${n <= cleared ? styles.ascStepDone : ''}`}
+              onClick={() => setLevel(n)}
+            >
+              <b>{n}</b>
+              {!open && <Pix icon={Lock} size={12} />}
+            </button>
+          );
+        })}
+      </div>
+
+      <section className={styles.ascInfo}>
+        <b className={styles.ascInfoTitle}>{tx(lang, `${level}단계`, `Step ${level}`)}</b>
+        <ul className={styles.effects}>
+          {rules.map((r, i) => (
+            <li key={i} className={r.harsh ? styles.bad : styles.good}>
+              <Pix icon={r.harsh ? Skull : Sword} size={12} /> {lang === 'KR' ? r.text.KR : r.text.EN}
+            </li>
+          ))}
+        </ul>
+      </section>
+
+      <footer className={styles.foot}>
+        <button className="btn btn-ghost" onClick={onBack}>
+          <Pix icon={ArrowLeft} /> {tx(lang, '모드 선택으로', 'Back to modes')}
+        </button>
+        <button className="btn btn-primary" onClick={() => startRun('HARD', level)}>
+          {tx(lang, `${level}단계 시작`, `Start step ${level}`)}
+        </button>
+      </footer>
+    </div>
+  );
+};
 
 export const ModeSelect: React.FC = () => {
   const lang = useGameStore(s => s.settings.language);
   const setStatus = useGameStore(s => s.setStatus);
   const startRun = useRunStore(s => s.startRun);
+  const [pickingAscension, setPickingAscension] = useState(false);
+
+  if (pickingAscension) return <AscensionPick onBack={() => setPickingAscension(false)} />;
 
   return (
     <div className={styles.screen}>
@@ -57,7 +123,7 @@ export const ModeSelect: React.FC = () => {
             key={m.mode}
             className={`${styles.card} ${m.locked ? styles.cardLocked : ''}`}
             disabled={m.locked}
-            onClick={() => startRun(m.mode)}
+            onClick={() => (m.mode === 'HARD' ? setPickingAscension(true) : startRun(m.mode))}
           >
             <div className={styles.cardArt}>
               <Pix icon={m.icon} size={48} color={m.locked ? 'var(--text-3)' : 'var(--accent)'} />

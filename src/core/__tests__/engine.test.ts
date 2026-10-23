@@ -57,6 +57,62 @@ describe('lockPiece', () => {
   });
 });
 
+describe('백투백', () => {
+  /** 오른쪽 끝 열만 비운 네 줄을 깔고 세로 I로 지운다 */
+  const tetris = (engine: TetrisEngine) => {
+    for (let i = 0; i < 4; i++) fillRow(engine, TOTAL_HEIGHT - 1 - i, [9]);
+    const vertical = pieceAt('I', 7, TOTAL_HEIGHT - 4);
+    vertical.shape = [[0, 0, 1, 0], [0, 0, 1, 0], [0, 0, 1, 0], [0, 0, 1, 0]];
+    return engine.lockPiece(vertical);
+  };
+  const single = (engine: TetrisEngine) => {
+    const y = TOTAL_HEIGHT - 1;
+    fillRow(engine, y, [0, 1]);
+    return engine.lockPiece(pieceAt('O', 0, y - 1));
+  };
+
+  it('첫 테트리스는 백투백이 아니고, 이어지는 테트리스부터 백투백이다', () => {
+    const engine = new TetrisEngine();
+    expect(tetris(engine).backToBack).toBe(false);
+    expect(engine.backToBack).toBe(true);
+    expect(tetris(engine).backToBack).toBe(true);
+  });
+
+  it('쉬운 클리어가 끼면 끊긴다', () => {
+    const engine = new TetrisEngine();
+    tetris(engine);
+    single(engine);
+    expect(engine.backToBack).toBe(false);
+    expect(tetris(engine).backToBack).toBe(false);
+  });
+
+  it('줄을 못 지운 블록은 백투백을 건드리지 않는다', () => {
+    const engine = new TetrisEngine();
+    tetris(engine);
+    engine.lockPiece(pieceAt('O', 0, TOTAL_HEIGHT - 2));
+    expect(engine.backToBack).toBe(true);
+    expect(tetris(engine).backToBack).toBe(true);
+  });
+
+  it('T-스핀도 어려운 클리어로 이어진다', () => {
+    const engine = new TetrisEngine();
+    tetris(engine);
+    engine.checkTSpin = () => ({ isTSpin: true, isMini: false });
+    const y = TOTAL_HEIGHT - 1;
+    fillRow(engine, y, [3, 4, 5]);
+    const t = pieceAt('T', 3, y - 1);
+    t.shape = [[0, 0, 0], [1, 1, 1], [0, 0, 0]];
+    expect(engine.lockPiece(t).backToBack).toBe(true);
+  });
+
+  it('천장 충돌로 판을 비우면 끊긴다', () => {
+    const engine = new TetrisEngine();
+    tetris(engine);
+    engine.clearTopHalf();
+    expect(engine.backToBack).toBe(false);
+  });
+});
+
 describe('addGarbage', () => {
   it('방해줄은 아래에서 올라오고 구멍이 하나 있다', () => {
     const engine = new TetrisEngine();

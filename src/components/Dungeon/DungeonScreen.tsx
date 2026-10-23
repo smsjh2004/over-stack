@@ -193,9 +193,11 @@ export const DungeonScreen: React.FC = () => {
 
   const tryPlace = (cardId: string, rot: number, r: number, c: number) => {
     const err = placeCard(cardId, rot, r, c);
-    playSound(err ? 'deny' : 'place');
     if (err) showToast(errorText(err));
-    else setSelectedId(null);
+    else {
+      playSound('place');
+      setSelectedId(null);
+    }
   };
 
   const confirmBreach = () => {
@@ -257,6 +259,9 @@ export const DungeonScreen: React.FC = () => {
       <header className={styles.hud}>
         <div className={styles.actBlock}>
           <span className={styles.act}>{actLabel(run.act, lang)}</span>
+          {run.ascension > 0 && (
+            <span className={styles.act}>{tx(lang, `난이도 ${run.ascension}단계`, `Ascension ${run.ascension}`)}</span>
+          )}
           <span className={`${styles.turn} num`}>{tx(lang, `${run.turn}턴`, `Turn ${run.turn}`)}</span>
         </div>
 

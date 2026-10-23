@@ -31,8 +31,12 @@ export type GameSettings = {
   gridColor: string;
   language: Language;
   effects: EffectLevel;
-  /** 소리 크기 0~100. 0이면 소리를 내지 않는다. */
+  /** 소리 전체 켜기. 끄면 효과음과 배경음악이 모두 멈춘다. */
+  soundOn: boolean;
+  /** 효과음 크기 0~100 */
   sfxVolume: number;
+  /** 배경음악 크기 0~100 */
+  musicVolume: number;
 };
 
 export type GameStatus = 'MENU' | 'SETTINGS' | 'STATS' | 'TRAINING' | 'CODEX' | 'MODE' | 'BOON' | 'DUNGEON' | 'BATTLE' | 'GAMEOVER' | 'VICTORY';

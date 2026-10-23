@@ -16,6 +16,8 @@ export type EventOutcome = {
   good: boolean;
   /** 실제로 바뀐 값들 */
   changes: { text: { KR: string; EN: string }; good: boolean }[];
+  /** 적이 튀어나왔다. 던전으로 돌아가는 대신 전투가 시작된다. */
+  fight?: 'NORMAL' | 'ELITE';
 };
 export type Facility = 'SHOP' | 'CAMP';
 export type Rarity = 'COMMON' | 'RARE' | 'EPIC' | 'LEGENDARY';
@@ -50,7 +52,12 @@ export type GainItem =
   | { kind: 'CARD'; card: TileCard }
   | { kind: 'TICKET'; count: number }
   | { kind: 'GOLD'; amount: number }
-  | { kind: 'TRINKET'; id: string };
+  | { kind: 'TRINKET'; id: string }
+  /** 실제로 채운 체력 */
+  | { kind: 'HEAL'; amount: number }
+  | { kind: 'MAX_HP'; amount: number }
+  /** 풀린 저주 전투 수 */
+  | { kind: 'CLEANSE'; count: number };
 
 /**
  * 상점 매대 (2026-09-24 개편).

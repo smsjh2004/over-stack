@@ -6,6 +6,44 @@ import type { PieceKind, TetrominoType } from '../types/tetromino';
 import type { ClearInfo, KindCounts } from './TetrisEngine';
 import { DAMAGE_PER_GARBAGE_LINE } from './battle/damage';
 import { playSound } from './audio';
+import type { Cue } from './audio';
+
+/**
+ * 이번 고정에 낼 소리 하나.
+ * 퍼펙트 클리어가 가장 앞서고, 그다음 T-스핀(미니 제외), 테트리스, 지운 줄 수 순이다.
+ * 줄을 못 지웠으면 고정 소리다.
+ */
+export const clearSoundOf = (info: Pick<ClearInfo, 'lines' | 'isTSpin' | 'isTSpinMini' | 'isPerfectClear'>): Cue => {
+  if (info.lines === 0) return 'lock';
+  if (info.isPerfectClear) return 'perfect';
+  // T-스핀은 테트리스와 같은 소리를 낸다 (미니는 줄 수대로)
+  if ((info.isTSpin && !info.isTSpinMini) || info.lines >= 4) return 'tetris';
+  if (info.lines === 3) return 'clear3';
+  if (info.lines === 2) return 'clear2';
+  return 'clear1';
+};
+
+/** 콤보 타격음이 붙기 시작하는 콤보 (전투 화면의 "3 COMBO!" 연출과 같다) */
+export const COMBO_SOUND_FROM = 3;
+
+/** 콤보 타격이 두 번(6콤보), 세 번(9콤보) 이어지기 시작하는 콤보 */
+export const COMBO_DOUBLE_FROM = 6;
+export const COMBO_TRIPLE_FROM = 9;
+/** 이어지는 타격 사이 간격 (ms) */
+export const COMBO_HIT_GAP_MS = 65;
+
+/**
+ * 콤보 타격음 (2026-10-23 강화).
+ * 3콤보부터 한 단계마다 높이 +8%, 크기 +12%씩 세게 올라가고 12콤보에서 멈춘다.
+ * 6콤보부터는 "타타", 9콤보부터는 "타타타"로 연달아 치고, 뒤의 타격일수록 조금 더 높다.
+ * 3콤보 미만이면 null (소리를 내지 않는다).
+ */
+export const comboPunch = (combo: number): { pitch: number; loud: number; hits: number } | null => {
+  if (combo < COMBO_SOUND_FROM) return null;
+  const step = Math.min(combo - COMBO_SOUND_FROM, 9);
+  const hits = combo >= COMBO_TRIPLE_FROM ? 3 : combo >= COMBO_DOUBLE_FROM ? 2 : 1;
+  return { pitch: 1 + step * 0.08, loud: 1.2 + step * 0.12, hits };
+};
 
 export const LOCK_DELAY_MS = 1500;
 const MAX_LOCK_RESETS = 15;
@@ -148,6 +186,8 @@ export const useTetris = (options: TetrisOptions) => {
     lastLockedY.current = -100;
     resetLockTimer();
     if (engine.checkCollision(piece)) handleTopOut();
+    // 저주 미노가 새로 나올 때만. 홀드에서 다시 꺼낼 때는 내지 않는다.
+    else if (isNatural && piece.type === 'CURSE') playSound('curse');
     setPiece(piece);
   }, [engine, resetLockTimer, handleTopOut, setPiece]);
 
@@ -187,19 +227,19 @@ export const useTetris = (options: TetrisOptions) => {
       opts.onMirror?.();
     }
 
-    // 무엇을 했는지 소리로도 알려준다
-    if (info.isPerfectClear) playSound('perfect');
-    else if (info.isTSpin) playSound('tspin');
-    else if (info.lines === 4) playSound('tetris');
-    else if (info.lines === 3) playSound('clear3');
-    else if (info.lines === 2) playSound('clear2');
-    else if (info.lines === 1) playSound('clear1');
-    else playSound('lock');
-    if (damage >= 20) playSound('hitbig');
-    else if (damage > 0) playSound('hit');
+    // 줄을 못 지웠으면 고정 소리, 지웠으면 공격의 크기에 맞는 소리 하나만 낸다
+    playSound(clearSoundOf(info));
+    // 3콤보부터 주먹 한 방을 겹친다. 콤보가 이어질수록 높고 크게.
+    const punch = info.lines > 0 ? comboPunch(info.combo) : null;
+    if (punch) {
+      // 6콤보부터는 연달아 친다. 뒤의 타격일수록 조금씩 더 높다.
+      for (let i = 0; i < punch.hits; i++) {
+        const play = () => playSound('combo', punch.pitch * (1 + i * 0.05), punch.loud);
+        if (i === 0) play();
+        else window.setTimeout(play, i * COMBO_HIT_GAP_MS);
+      }
+    }
     if (garbageTaken > 0) playSound('garbage');
-    if (garbageBlocked > 0) playSound('shield');
-
     opts.onLock({ info, damage, canceled, garbageTaken, garbageBlocked });
     syncGrid();
     spawn(undefined, true);
@@ -218,16 +258,21 @@ export const useTetris = (options: TetrisOptions) => {
     if (activeRef.current) tryMove(0, 1);
   }, [tryMove]);
 
+  // 좌우로 한 칸 옮길 때마다 "득". 누르고 있어 자동 반복되면 "드르륵"으로 이어진다.
   const shift = useCallback((dir: -1 | 1) => {
     if (!tryMove(dir, 0)) return;
     playSound('move');
     handleLockDownAction();
   }, [tryMove, handleLockDownAction]);
 
+  // ARR 0은 끝까지 한 번에 미끄러진다. 소리는 한 번만 낸다.
   const instantMove = useCallback((dir: -1 | 1) => {
     let moved = false;
     while (tryMove(dir, 0)) moved = true;
-    if (moved) handleLockDownAction();
+    if (moved) {
+      playSound('move');
+      handleLockDownAction();
+    }
   }, [tryMove, handleLockDownAction]);
 
   const rotatePiece = useCallback((direction: 'CW' | 'CCW') => {
@@ -235,7 +280,6 @@ export const useTetris = (options: TetrisOptions) => {
     if (!piece) return;
     const next = engine.rotatePiece(piece, direction);
     if (!next) return;
-    playSound('rotate');
     setPiece(next);
     handleLockDownAction();
     if (settings.arr === 0 && currentMoveKey.current) {
@@ -248,7 +292,6 @@ export const useTetris = (options: TetrisOptions) => {
     if (!piece) return;
     let dy = 0;
     while (!engine.checkCollision(piece, 0, dy + 1)) dy++;
-    playSound('harddrop');
     activePieceRef.current = { ...piece, pos: { ...piece.pos, y: piece.pos.y + dy } };
     lockAndSpawn();
   }, [engine, lockAndSpawn]);
@@ -259,7 +302,6 @@ export const useTetris = (options: TetrisOptions) => {
     if (!piece || optsRef.current.holdLocked) return;
     if (!engine.canHold) return;
     const nextType = engine.hold(piece.type);
-    playSound('hold');
     resetLockTimer();
     spawn(nextType || undefined, false);
   }, [engine, spawn, resetLockTimer]);
@@ -276,24 +318,10 @@ export const useTetris = (options: TetrisOptions) => {
     return kinds;
   }, [engine, setPiece, syncGrid]);
 
-  /** 발굴: 시작할 때 방해줄을 깔고 보물을 묻는다 */
-  const seedDig = useCallback((rows: number, treasures: number) => {
-    engine.seedDig(rows, treasures);
+  /** 발굴: 시작할 때 방해줄을 깔고 맨 아래 depth줄 안에 보물을 묻는다 */
+  const seedDig = useCallback((rows: number, treasures: number, depth?: number) => {
+    engine.seedDig(rows, treasures, depth);
     syncGrid();
-  }, [engine, syncGrid]);
-
-  /** 폭탄 해체: 쌓인 블록 위에 폭탄을 하나 얹는다 */
-  const plantBomb = useCallback((fuse: number) => {
-    const ok = engine.plantBomb(fuse);
-    if (ok) syncGrid();
-    return ok;
-  }, [engine, syncGrid]);
-
-  /** 폭탄 해체: 숫자를 하나씩 줄이고, 터진 수를 돌려준다 */
-  const tickBombs = useCallback(() => {
-    const exploded = engine.tickBombs();
-    syncGrid();
-    return exploded;
   }, [engine, syncGrid]);
 
   const convertGarbage = useCallback(() => {
@@ -435,8 +463,6 @@ export const useTetris = (options: TetrisOptions) => {
     convertGarbage,
     currentCombo,
     seedDig,
-    plantBomb,
-    tickBombs,
     stackHeight,
   };
 };

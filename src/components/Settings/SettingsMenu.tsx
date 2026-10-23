@@ -3,10 +3,10 @@ import { useGameStore } from '../../store/useGameStore';
 import styles from './SettingsMenu.module.css';
 import type { KeyBindings, GridStyle, EffectLevel } from '../../types/game';
 import { TRANSLATIONS, tx } from '../../core/i18n';
-import { Close } from 'pixelarticons/react';
+import { Close, Reload } from 'pixelarticons/react';
 import { Pix } from '../common/GameIcons';
 
-type TabType = 'CONTROLS' | 'GAME' | 'LANGUAGE' | 'STATS';
+type TabType = 'GAME' | 'CONTROLS' | 'SOUND' | 'LANGUAGE';
 
 type Props = {
   /** 다른 화면 안에 끼워 넣는 모드. 전체 화면 틀과 닫기 버튼을 뺀다. */
@@ -45,8 +45,63 @@ const SettingsMenu: React.FC<Props> = ({ embedded = false }) => {
     window.addEventListener('keydown', listener);
   };
 
+  const lang = settings.language;
+  const volumeText = (v: number) => (v === 0 ? tx(lang, '끔', 'Off') : `${v}%`);
+
+  /** 소리 탭: 전체 켜기/끄기, 효과음 크기, 배경음악 크기 */
+  const renderSoundSettings = () => (
+    <div className={styles.tabContent}>
+      <div className={styles.settingGroup}>
+        <div className={styles.labelRow}>
+          <span className={styles.label}>{tx(lang, '소리', 'Sound')}</span>
+          <span className={styles.value}>{tx(lang, '효과음과 배경음악을 한 번에 켜고 꺼요', 'Turns all effects and music on or off')}</span>
+        </div>
+        <button
+          type="button"
+          role="switch"
+          aria-checked={settings.soundOn}
+          className={`${styles.toggle} ${settings.soundOn ? styles.toggleOn : ''}`}
+          onClick={() => updateSettings({ soundOn: !settings.soundOn })}
+        >
+          <span className={styles.toggleKnob} aria-hidden="true" />
+          <span className={styles.toggleText}>{settings.soundOn ? tx(lang, '켜짐', 'On') : tx(lang, '꺼짐', 'Off')}</span>
+        </button>
+      </div>
+
+      <div className={styles.settingGroup}>
+        <div className={styles.labelRow}>
+          <span className={styles.label}>{tx(lang, '효과음 크기', 'Effects volume')}</span>
+          <span className={`${styles.value} num`}>{volumeText(settings.sfxVolume)}</span>
+        </div>
+        <input type="range" min="0" max="100" step="5" value={settings.sfxVolume} disabled={!settings.soundOn}
+          aria-label={tx(lang, '효과음 크기', 'Effects volume')}
+          onChange={(e) => updateSettings({ sfxVolume: parseInt(e.target.value) })} className={styles.slider} />
+      </div>
+
+      <div className={styles.settingGroup}>
+        <div className={styles.labelRow}>
+          <span className={styles.label}>{tx(lang, '배경음악 크기', 'Music volume')}</span>
+          <span className={`${styles.value} num`}>{volumeText(settings.musicVolume)}</span>
+        </div>
+        <input type="range" min="0" max="100" step="5" value={settings.musicVolume} disabled={!settings.soundOn}
+          aria-label={tx(lang, '배경음악 크기', 'Music volume')}
+          onChange={(e) => updateSettings({ musicVolume: parseInt(e.target.value) })} className={styles.slider} />
+      </div>
+    </div>
+  );
+
+  /** 설정 묶음의 머리: 제목 옆으로 구분선이 이어지고, 아래에 한 줄 설명이 붙는다 */
+  const section = (title: string, desc: string) => (
+    <div className={styles.sectionHead}>
+      <h2 className={styles.sectionTitle}>{title}</h2>
+      <p className={styles.sectionDesc}>{desc}</p>
+    </div>
+  );
+
+  /** 게임 설정 탭: 조작(DAS, ARR, 소프트 드롭), 이펙트, 그리드 */
   const renderGameSettings = () => (
     <div className={styles.tabContent}>
+      {section(tx(lang, '게임 설정', 'Handling'), tx(lang, '블록이 옆으로 움직이고 아래로 떨어지는 빠르기예요', 'How fast pieces shift sideways and drop'))}
       <div className={styles.settingGroup}>
         <div className={styles.labelRow}>
           <span className={styles.label}>{t.dasLabel}</span>
@@ -78,6 +133,7 @@ const SettingsMenu: React.FC<Props> = ({ embedded = false }) => {
         </div>
       </div>
 
+      {section(tx(lang, '이펙트', 'Effects'), tx(lang, '화면이 흔들리고 번쩍이는 연출의 세기예요', 'How strong the shakes and flashes are'))}
       <div className={styles.settingGroup}>
         <div className={styles.labelRow}>
           <span className={styles.label}>{t.effectsLabel}</span>
@@ -112,17 +168,7 @@ const SettingsMenu: React.FC<Props> = ({ embedded = false }) => {
         </button>
       </div>
 
-      <div className={styles.settingGroup}>
-        <div className={styles.labelRow}>
-          <span className={styles.label}>{tx(settings.language, '소리 크기', 'Sound volume')}</span>
-          <span className={`${styles.value} num`}>
-            {settings.sfxVolume === 0 ? tx(settings.language, '끔', 'Off') : `${settings.sfxVolume}%`}
-          </span>
-        </div>
-        <input type="range" min="0" max="100" step="5" value={settings.sfxVolume}
-          onChange={(e) => updateSettings({ sfxVolume: parseInt(e.target.value) })} className={styles.slider} />
-      </div>
-
+      {section(tx(lang, '그리드', 'Grid'), tx(lang, '전투 판에 그려지는 격자의 모양과 색이에요', 'The lines drawn on the battle board'))}
       <div className={styles.settingGroup}>
         <div className={styles.labelRow}><span className={styles.label}>{t.gridStyleLabel}</span></div>
         <div className={styles.radioGroup}>
@@ -211,12 +257,6 @@ const SettingsMenu: React.FC<Props> = ({ embedded = false }) => {
     </div>
   );
 
-  const renderStats = () => (
-    <div className={styles.tabContent}>
-      <div className={styles.statsPlaceholder}>{tx(settings.language, '런 기록 통계는 메타 진행과 함께 추가될 예정이에요.', 'Run statistics will arrive with meta progression.')}</div>
-    </div>
-  );
-
   const card = (
       <div className={`${styles.card} ${embedded ? styles.embedded : ''}`}>
         <div className={styles.cardHead}>
@@ -230,28 +270,30 @@ const SettingsMenu: React.FC<Props> = ({ embedded = false }) => {
         <div className={styles.tabHeader} role="tablist">
           <button role="tab" aria-selected={activeTab === 'GAME'} className={`${styles.tabButton} ${activeTab === 'GAME' ? styles.active : ''}`} onClick={() => setActiveTab('GAME')}>{t.tabGame}</button>
           <button role="tab" aria-selected={activeTab === 'CONTROLS'} className={`${styles.tabButton} ${activeTab === 'CONTROLS' ? styles.active : ''}`} onClick={() => setActiveTab('CONTROLS')}>{t.tabControls}</button>
+          <button role="tab" aria-selected={activeTab === 'SOUND'} className={`${styles.tabButton} ${activeTab === 'SOUND' ? styles.active : ''}`} onClick={() => setActiveTab('SOUND')}>{tx(lang, '소리', 'Sound')}</button>
           <button role="tab" aria-selected={activeTab === 'LANGUAGE'} className={`${styles.tabButton} ${activeTab === 'LANGUAGE' ? styles.active : ''}`} onClick={() => setActiveTab('LANGUAGE')}>{t.tabLanguage}</button>
-          <button role="tab" aria-selected={activeTab === 'STATS'} className={`${styles.tabButton} ${activeTab === 'STATS' ? styles.active : ''}`} onClick={() => setActiveTab('STATS')}>{t.tabStats}</button>
         </div>
         <div className={styles.body}>
           {activeTab === 'GAME' && renderGameSettings()}
           {activeTab === 'CONTROLS' && renderControlSettings()}
+          {activeTab === 'SOUND' && renderSoundSettings()}
           {activeTab === 'LANGUAGE' && renderLanguageSettings()}
-          {activeTab === 'STATS' && renderStats()}
-          {(activeTab === 'GAME' || activeTab === 'CONTROLS') && (
-            <div className={styles.resetRow}>
-              <button className="btn btn-ghost" onClick={resetSettings}>
-                {tx(settings.language, '기본값으로', 'Restore defaults')}
-              </button>
-              <span className={styles.resetHint}>
-                {tx(settings.language, '설정은 이 브라우저에 저장돼요.', 'Settings are saved in this browser.')}
-              </span>
-            </div>
-          )}
         </div>
-        {!embedded && (
+        {/* 아래 줄: 왼쪽에 기본값으로, 오른쪽에 완료 */}
+        {(!embedded || activeTab !== 'LANGUAGE') && (
           <div className={styles.footer}>
-            <button className="btn btn-primary" onClick={closeSettings}>{t.applyReturn}</button>
+            {activeTab !== 'LANGUAGE' && (
+              <button
+                className="btn"
+                onClick={resetSettings}
+                title={tx(lang, '설정은 이 브라우저에 저장돼요.', 'Settings are saved in this browser.')}
+              >
+                <Pix icon={Reload} /> {tx(lang, '기본값으로', 'Restore defaults')}
+              </button>
+            )}
+            {!embedded && (
+              <button className={`btn btn-primary ${styles.footerDone}`} onClick={closeSettings}>{t.applyReturn}</button>
+            )}
           </div>
         )}
       </div>

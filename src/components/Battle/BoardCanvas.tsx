@@ -27,8 +27,7 @@ const GARBAGE_TINT = 'rgba(255, 255, 255, 0.08)';
 const GARBAGE_TILE = 6;
 /** 격자 점무늬(STANDARD)의 점 색 */
 const DOT_COLOR = 'rgba(255, 255, 255, 0.12)';
-/** 폭탄 숫자에 쓰는 글꼴과 보물 색 (특수 전투 규칙) */
-const BOMB_FONT = 'Galmuri11, monospace';
+/** 발굴의 보물 칸 색 */
 const TREASURE_COLOR = '#f0cf4a';
 
 type Props = {
@@ -41,7 +40,7 @@ type Props = {
   glowActive?: boolean;
 };
 
-type DisplayCell = { color: string; ghost?: boolean; garbage?: boolean; glow?: boolean; bomb?: number; treasure?: boolean };
+type DisplayCell = { color: string; ghost?: boolean; garbage?: boolean; glow?: boolean; treasure?: boolean };
 
 /** 화면에 그릴 칸 배열을 만든다 */
 const buildDisplay = (
@@ -53,7 +52,7 @@ const buildDisplay = (
   const display: DisplayCell[][] = grid.map(row =>
     row.map(cell => {
       if (!cell) return { color: '' };
-      return { color: cell.color, garbage: cell.kind === 'GARBAGE' || cell.kind === 'CURSE', bomb: cell.bomb, treasure: cell.treasure };
+      return { color: cell.color, garbage: cell.kind === 'GARBAGE' || cell.kind === 'CURSE', treasure: cell.treasure };
     }),
   );
   const paint = (piece: Piece | null, ghost: boolean) => {
@@ -172,14 +171,8 @@ export const BoardCanvas: React.FC<Props> = React.memo(({ grid, activePiece, gho
               ctx.fillRect(0, 0, cell, cell);
               ctx.restore();
             }
-            // 폭탄은 남은 숫자를, 보물은 가운데 마름모를 그린다
-            if (c.bomb !== undefined) {
-              ctx.fillStyle = '#ffd7cf';
-              ctx.font = `${Math.round(cell * 0.62)}px ${BOMB_FONT}`;
-              ctx.textAlign = 'center';
-              ctx.textBaseline = 'middle';
-              ctx.fillText(String(c.bomb), px + cell / 2, py + cell / 2 + 1);
-            } else if (c.treasure) {
+            // 보물 칸은 가운데 마름모를 그린다
+            if (c.treasure) {
               ctx.fillStyle = TREASURE_COLOR;
               ctx.beginPath();
               ctx.moveTo(px + cell / 2, py + cell * 0.22);

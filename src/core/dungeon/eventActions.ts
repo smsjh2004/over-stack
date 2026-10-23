@@ -130,7 +130,7 @@ const BY_EVENT: Record<string, EventActionId[]> = {
   merchant: ['COIN', 'COIN'],
   altar: ['BLOOD'],
   tablet: ['PUZZLE'],
-  dojo: ['TRAIN'],
+  dojo: ['TRAIN', 'TRAIN'],
   gambler: ['DICE', 'DICE'],
   forge: ['HAMMER', 'FIRE'],
   library: ['BOOK', 'BOOK'],

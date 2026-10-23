@@ -78,7 +78,6 @@ export const BoonSelect: React.FC = () => {
   const lang = useGameStore(s => s.settings.language);
   const boons = useRunStore(s => s.boons);
   const chooseBoon = useRunStore(s => s.chooseBoon);
-  const hand = useRunStore(s => s.hand);
   const line = useMemo(() => pick(KEEPER_LINES), []);
 
   return (
@@ -153,11 +152,6 @@ export const BoonSelect: React.FC = () => {
           </button>
         ))}
       </div>
-
-      <footer className={styles.gateHand}>
-        <span className={styles.gateHandLabel}>{tx(lang, '지니고 가는 블록', 'Blocks you carry')}</span>
-        {hand.map(card => <TileShape key={card.id} card={card} cell={12} />)}
-      </footer>
     </div>
   );
 };

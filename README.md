@@ -19,7 +19,7 @@ npm run dev
 | `npm test` | 테스트 한 번 실행 (vitest) |
 | `npm run test:watch` | 테스트 지켜보기 |
 | `npm run lint` | ESLint |
-| `node scripts/make-sfx.mjs` | 효과음 WAV 다시 만들기 (`public/sfx/`) |
+| `node scripts/make-sfx.mjs` | 효과음 다시 만들기 (`public/sfx/`, 이름을 붙이면 그 소리만) |
 | `npx vite-node scripts/balance.ts` | 장신구 데미지 실측표 출력 |
 
 Node 20 이상이면 된다. 추가로 설치할 것은 없다.
@@ -31,7 +31,7 @@ src/
   core/            규칙과 계산 (화면과 무관한 부분)
     TetrisEngine.ts      보드, 블록, 줄 제거, 방해줄
     useTetris.ts         조작과 낙하를 React에 붙이는 고리
-    audio.ts             소리 재생
+    audio.ts             효과음 재생
     battle/              적 생성, 데미지, 강화
     dungeon/             지도 생성, 이벤트, 시작 특전, 라인 클리어 보상
     items/               장신구 목록과 효과 합산
@@ -43,7 +43,8 @@ src/
     Settings/        설정
     common/          여러 화면이 함께 쓰는 조각
   store/           zustand 저장소 (게임 상태, 런 상태, 통계)
-public/sfx/        효과음 WAV (직접 만든 것, 출처는 CREDITS.md)
+public/sfx/        효과음 (버튼 click·hover, 던전 블록 place, 전투 미노 고정 lock. 직접 만든 것)
+public/bgm/        배경음악 9곡 (출처와 만든 방법은 CREDITS.md, 배치는 src/core/musicPlan.ts)
 scripts/           효과음 생성기, 밸런스 실측 스크립트
 ```
 
@@ -51,15 +52,15 @@ scripts/           효과음 생성기, 밸런스 실측 스크립트
 
 브라우저 `localStorage`를 쓴다.
 
-- `overstack.settings.v1` — 키 배치, DAS/ARR/SDR, 격자, 언어, 소리 크기
+- `overstack.settings.v1` — 키 배치, DAS/ARR/SDR, 격자, 언어, 효과 강도, 소리 켜기와 효과음·배경음악 크기
 - `overstack.run.v1` — 진행 중인 런. 던전 화면의 조용한 순간마다 적는다. 메인 화면의 "이어하기"가 이것을 읽는다
 - `overstack.stats.v1` — 누적 통계와 최근 기록
 
 ## 문서
 
 - `update.md` — 날짜별 작업 기록. 무엇을 왜 바꿨는지 여기에 남긴다
-- `sound.md` — 소리가 들어갈 자리 전체 목록과 우선순위. 아직 배경음악은 없다
-- `public/sfx/CREDITS.md` — 음원 출처와 라이선스 규칙
+- `todo.md` — 추후 작업 예정
+- `sound.md` — 오디오를 넣어야 할 곳 목록. 지금 소리는 버튼 누름·가리킴, 던전 블록 놓기, 전투 미노 고정 네 가지다
 
 ## 개발하면서 알아 둘 것
 

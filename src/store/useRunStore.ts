@@ -2,11 +2,12 @@ import { create } from 'zustand';
 import type { DungeonMap, DungeonModal, EventOutcome, GainItem, Marker, Rarity, RewardOption, ShopItemId, TileCard } from '../types/dungeon';
 import type { Encounter } from '../core/battle/encounters';
 import { battleGoldFor, createEncounter, gradeBattle } from '../core/battle/encounters';
+import { ascensionRules, clampAscension } from '../core/battle/ascension';
 import { START_BLOCKS, createRewardCard, createStarterDeck, rollGainCard } from '../core/dungeon/cards';
 import { drawCards } from '../core/dungeon/lineReward';
 import { rollBoons } from '../core/dungeon/boons';
 import type { Boon } from '../core/dungeon/boons';
-import { findEvent, DUNGEON_EVENTS } from '../core/dungeon/events';
+import { findEvent, DUNGEON_EVENTS, scaleEffect, scaledCost } from '../core/dungeon/events';
 import type { EventEffect, L } from '../core/dungeon/events';
 import { colsOf, generateMap } from '../core/dungeon/mapGen';
 import {
@@ -16,7 +17,6 @@ import {
 import type { PlacementError } from '../core/dungeon/rules';
 import { pick, randInt, shuffle, uid } from '../core/random';
 import { TIPS } from '../core/tips';
-import { playSound } from '../core/audio';
 import { TRINKETS, TRINKET_BY_ID } from '../core/items/trinkets';
 import { HAND_SOFT_CAP, trinketEffects } from '../core/items/effects';
 export { HAND_SOFT_CAP };
@@ -24,7 +24,7 @@ import {
   BASE_META, BASE_STATS, FAMILIES, FAMILY_META, MASTERY_LEVEL, MAX_LEVEL, TIER_STEP, baseCapForAct, baseUpgradeCost, emptyBaseLevels, emptyLevels, maxLevelFor, upgradeCost,
 } from '../core/battle/upgrades';
 import type { BaseLevels, BaseStat, Family, Levels } from '../core/battle/upgrades';
-import { PENALTY_META, TRIALS, TRIAL_META, TRIAL_PENALTIES, trialSpec } from '../core/battle/trial';
+import { PENALTY_META, TRIALS, TRIAL_META, TRIAL_PENALTIES, rollTrialRewards, trialSpec } from '../core/battle/trial';
 import type { TrialId } from '../core/battle/trial';
 import { useGameStore } from './useGameStore';
 import { useStatsStore } from './useStatsStore';
@@ -134,8 +134,10 @@ export interface RunData {
   baseLevels: BaseLevels;
   /** 무료 강화권. 골드 대신 강화 1회에 쓴다 */
   tickets: number;
-  /** 런 모드. 무한·난이도 모드는 아직 잠겨 있다 */
+  /** 런 모드 */
   mode: RunMode;
+  /** 난이도 모드 단계 (1~10). 다른 모드에서는 0이다. */
+  ascension: number;
   /** 시작 특전 후보 4개. 하나를 고르면 런이 시작된다 */
   boons: Boon[];
   /** 고른 시작 특전 */
@@ -170,8 +172,8 @@ export interface RunData {
 }
 
 interface RunStore extends RunData {
-  /** 모드를 고르고 시작 특전 화면으로 간다 */
-  startRun: (mode?: RunMode) => void;
+  /** 모드를 고르고 시작 특전 화면으로 간다. 난이도 모드면 단계(1~10)도 함께 넘긴다. */
+  startRun: (mode?: RunMode, ascension?: number) => void;
   /** 시작 특전을 고르고 던전으로 들어간다 */
   chooseBoon: (index: number) => void;
   abandonRun: () => void;
@@ -257,7 +259,7 @@ const emptyData = (): RunData => {
   const { map, gateRows } = generateMap(1);
   return {
     act: 1, turn: 1, hp: START_MAX_HP, maxHp: START_MAX_HP, gold: 0, levels: emptyLevels(), mastery: null, cursedBattles: 0, tipIndex: randInt(0, TIPS.length - 1), stranded: false, trinkets: [], revealed: false, weakFoes: 0, shopMarkup: 1, noCamp: false, extraGarbage: 0, noShopUntilAct: 0, topOutMult: 1, lockHold: false, previewLimit: 0, gravityMult: 1, actIntro: null, baseLevels: emptyBaseLevels(), tickets: 0,
-    mode: 'NORMAL', boons: [], boon: null, startedAt: 0, campFreeUsed: true, stage: 1,
+    mode: 'NORMAL', ascension: 0, boons: [], boon: null, startedAt: 0, campFreeUsed: true, stage: 1,
     clearCount: 0, clearCombo: 0,
     perfectClearClaimed: false, bossQueued: false,
     map, gateRows, purified: initialPurified(map),
@@ -272,7 +274,7 @@ const emptyData = (): RunData => {
 
 const snapshot = (s: RunData): RunData => ({
   act: s.act, turn: s.turn, hp: s.hp, maxHp: s.maxHp, gold: s.gold, levels: { ...s.levels }, mastery: s.mastery, cursedBattles: s.cursedBattles, tipIndex: s.tipIndex, stranded: s.stranded, trinkets: [...s.trinkets], revealed: s.revealed, weakFoes: s.weakFoes, shopMarkup: s.shopMarkup, noCamp: s.noCamp, extraGarbage: s.extraGarbage, noShopUntilAct: s.noShopUntilAct, topOutMult: s.topOutMult, lockHold: s.lockHold, previewLimit: s.previewLimit, gravityMult: s.gravityMult, actIntro: s.actIntro, baseLevels: { ...s.baseLevels }, tickets: s.tickets,
-  mode: s.mode, boons: s.boons, boon: s.boon, startedAt: s.startedAt, campFreeUsed: s.campFreeUsed, stage: s.stage,
+  mode: s.mode, ascension: s.ascension, boons: s.boons, boon: s.boon, startedAt: s.startedAt, campFreeUsed: s.campFreeUsed, stage: s.stage,
   clearCount: s.clearCount, clearCombo: s.clearCombo,
   perfectClearClaimed: s.perfectClearClaimed, bossQueued: s.bossQueued,
   map: s.map, gateRows: s.gateRows, purified: [...s.purified],
@@ -345,7 +347,6 @@ const gainTrinket = (d: RunData, id: string) => {
   // 오만의 왕관: 강화 하나가 곧바로 만렙이 된다
   if (!before.maxOneUpgrade && after.maxOneUpgrade) maxRandomUpgrade(d);
   addLog(d, t(`${trinket.name.KR}을(를) 손에 넣었다`, `Gained ${trinket.name.EN}`), 'good');
-  playSound('trinket');
   // 어디에서 얻었든 무엇을 얻었는지 창으로 보여준다. 상점이나 뽑기 위에 바로 뜨도록 맨 앞에 넣는다.
   d.modals.unshift({
     type: 'GAIN',
@@ -481,7 +482,6 @@ const resolveClears = (d: RunData, perfectFit: boolean): number[] => {
   cols.forEach(c => { d.purified[c] = true; });
   d.stats.columnsCleared += n;
   addLog(d, t(`라인 클리어 ${n}줄! 보상 뽑기 ${n}회`, `${n} line(s) cleared! ${n} reward draw(s)`), 'good');
-  playSound('columnclear');
 
   d.clearCount += n;
 
@@ -508,7 +508,7 @@ const resolveClears = (d: RunData, perfectFit: boolean): number[] => {
 const queueBoss = (d: RunData) => {
   if (d.bossQueued) return;
   d.bossQueued = true;
-  d.encounterQueue.push(createEncounter('BOSS', d.act, { extraLines: d.extraGarbage }));
+  d.encounterQueue.push(createEncounter('BOSS', d.act, { extraLines: d.extraGarbage, ascension: d.ascension }));
 };
 
 /** 런이 끝나면 통계에 남긴다 */
@@ -516,6 +516,7 @@ const recordRun = (d: RunData, won: boolean) => {
   useStatsStore.getState().recordRun({
     at: Date.now(),
     mode: d.mode,
+    ascension: d.ascension,
     won,
     act: d.act,
     turns: d.stats.turns,
@@ -564,7 +565,6 @@ const ensurePlayable = (d: RunData): boolean => {
 const strandRun = (d: RunData) => {
   if (d.stranded) return;
   d.stranded = true;
-  playSound('stranded');
   d.currentEncounter = null;
   d.encounterQueue = [];
   d.deferredEncounters = [];
@@ -676,10 +676,7 @@ const resolveCovered = (d: RunData, markers: { marker: Marker; c: number }[], cl
       notes.push(t(`과제: ${TRIAL_META[trial].goal(spec).KR}`, `Task: ${TRIAL_META[trial].goal(spec).EN}`));
       const seconds = spec.seconds + fxOf(d).trialSeconds;
       notes.push(t(`제한 시간 ${seconds}초. 천장에 닿아도 실패예요.`, `${seconds}s limit. A top out also fails.`));
-      notes.push(t(
-        `성공하면 골드 ${spec.gold}, 블록 ${spec.blocks}개${spec.tickets > 0 ? `, 무료 강화권 ${spec.tickets}장` : ''}`,
-        `Clear it for ${spec.gold} gold and ${spec.blocks} block(s)${spec.tickets > 0 ? ` and ${spec.tickets} ticket(s)` : ''}`,
-      ));
+      notes.push(t('클리어 시 랜덤으로 보상 제공', 'Random rewards on clear'));
       notes.push(t(`실패하면 ${PENALTY_META[trialPenalty].name.KR}: ${PENALTY_META[trialPenalty].desc(spec).KR}`,
         `Fail and suffer ${PENALTY_META[trialPenalty].name.EN}: ${PENALTY_META[trialPenalty].desc(spec).EN}`));
     }
@@ -697,6 +694,7 @@ const resolveCovered = (d: RunData, markers: { marker: Marker; c: number }[], cl
       trial,
       trialPenalty,
       cursed: d.cursedBattles > 0 && !trial,
+      ascension: d.ascension,
     }));
     if (trial) addLog(d, t('시련의 방이 열렸다', 'A trial room opens'), 'bad');
     if (ambush) addLog(d, t('지운 열이 적을 기습했다! 적 체력 -30%로 시작', 'The cleared column ambushed the foes! They start at -30% HP'), 'good');
@@ -760,6 +758,20 @@ const applyEffect = (d: RunData, effect: EventEffect) => {
     }
   }
   for (let i = 0; i < (effect.trinkets ?? 0); i++) grantTrinket(d);
+  // 이벤트에서 적이 튀어나왔다. 이벤트 화면을 나서면 이 전투가 바로 시작된다.
+  if (effect.fight) {
+    const elite = effect.fight === 'ELITE';
+    d.encounterQueue.push(createEncounter(effect.fight, d.act, {
+      stage: d.stage,
+      extraLines: d.extraGarbage,
+      ascension: d.ascension,
+      cursed: d.cursedBattles > 0,
+      title: elite ? t('어둠 속의 강적', 'Lurking Terror') : t('어둠 속의 습격', 'Ambush in the Dark'),
+      roomNotes: [elite
+        ? t('이벤트에서 깨어난 강적이에요. 이기면 엘리트 보상을 받아요.', 'Woken by the event. Beat it for elite rewards.')
+        : t('이벤트에서 튀어나온 적이에요. 이기면 보통 전투 보상을 받아요.', 'It sprang out of the event. Beat it for the usual rewards.')],
+    }));
+  }
 };
 
 const applyRewardOption = (d: RunData, option: RewardOption) => {
@@ -818,7 +830,6 @@ const startAct = (d: RunData, act: number) => {
   d.deferredModals = [];
   // 1막은 시작 특전 화면이 있어서 따로 알리지 않는다. 2막부터 막 이름을 크게 띄운다.
   d.actIntro = act > 1 ? act : null;
-  if (act > 1) playSound('act');
   // 쓸 수 없는 시설은 지도에서 빼고 몬스터로 바꾼다
   stripBlockedFacilities(d);
   // 정찰병의 지도를 지니면 새 막의 표식이 처음부터 전부 보인다
@@ -878,9 +889,14 @@ export const useRunStore = create<RunStore>((set, get) => {
   return {
     ...emptyData(),
 
-    startRun: (mode = 'NORMAL') => {
+    startRun: (mode = 'NORMAL', ascension = 0) => {
       const d = emptyData();
       d.mode = mode;
+      if (mode === 'HARD') {
+        d.ascension = Math.max(1, clampAscension(ascension));
+        // 단계가 오를수록 천장에 닿았을 때 더 아프다. 시작 특전의 배수가 여기에 곱해진다.
+        d.topOutMult = ascensionRules(d.ascension).topOutMul;
+      }
       d.hand = createStarterDeck();
       d.boons = rollBoons();
       startAct(d, 1);
@@ -943,7 +959,8 @@ export const useRunStore = create<RunStore>((set, get) => {
     },
 
     resumeRun: (data) => {
-      set({ ...data, placeAnim: null });
+      // 난이도 모드가 생기기 전의 저장에는 단계가 없다
+      set({ ...data, ascension: data.ascension ?? 0, placeAnim: null });
       useGameStore.getState().setStatus('DUNGEON');
     },
 
@@ -1028,7 +1045,6 @@ export const useRunStore = create<RunStore>((set, get) => {
       const cost = upgradeCost(next);
       if (!free && s.gold < cost) return false;
       const d = snapshot(s);
-      playSound('upgrade');
       if (campFree) d.campFreeUsed = true;
       else if (free) d.tickets -= 1;
       else d.gold -= cost;
@@ -1065,7 +1081,6 @@ export const useRunStore = create<RunStore>((set, get) => {
       const cost = baseUpgradeCost(next);
       if (!free && s.gold < cost) return false;
       const d = snapshot(s);
-      playSound('upgrade');
       if (campFree) d.campFreeUsed = true;
       else if (free) d.tickets -= 1;
       else d.gold -= cost;
@@ -1189,7 +1204,9 @@ export const useRunStore = create<RunStore>((set, get) => {
       const modal = s.modals.find(m => m.id === modalId);
       if (!modal || modal.type !== 'EVENT') return;
       const choice = findEvent(modal.eventId).choices[index];
-      if (!choice || (choice.cost && s.gold < choice.cost)) return;
+      // 비용과 효과는 1막 기준이라 지금 막의 값으로 바꿔서 쓴다
+      const cost = choice ? scaledCost(choice, s.act) : undefined;
+      if (!choice || (cost && s.gold < cost)) return;
       const d = snapshot(s);
       // 무엇이 얼마나 바뀌었는지 보여주려고 고르기 전 값을 적어 둔다
       const before = {
@@ -1200,10 +1217,13 @@ export const useRunStore = create<RunStore>((set, get) => {
       // 도박이 아니면 무엇을 골랐는지 그대로 보여준다
       let text = choice.label;
       let good = true;
-      if (choice.effect) applyEffect(d, choice.effect);
+      let fight = choice.effect?.fight;
+      if (choice.effect) applyEffect(d, scaleEffect(choice.effect, d.act));
       if (choice.gamble) {
         const win = Math.random() < choice.gamble.chance;
-        applyEffect(d, win ? choice.gamble.win : choice.gamble.lose);
+        const result = win ? choice.gamble.win : choice.gamble.lose;
+        fight = result.fight;
+        applyEffect(d, scaleEffect(result, d.act));
         addLog(d, win ? choice.gamble.winText : choice.gamble.loseText, win ? 'good' : 'bad');
         text = win ? choice.gamble.winText : choice.gamble.loseText;
         good = win;
@@ -1229,9 +1249,12 @@ export const useRunStore = create<RunStore>((set, get) => {
           good: gap < 0,
         });
       }
+      if (fight) {
+        good = false;
+        changes.unshift({ text: fight === 'ELITE' ? t('엘리트 전투가 시작된다', 'An elite fight begins') : t('전투가 시작된다', 'A fight begins'), good: false });
+      }
       if (changes.length === 0) changes.push({ text: t('바뀐 것은 없다', 'Nothing changed'), good: true });
-      playSound(good ? 'good' : 'bad');
-      d.modals = d.modals.map(m => (m.id === modalId && m.type === 'EVENT' ? { ...m, outcome: { text, good, changes } } : m));
+      d.modals = d.modals.map(m => (m.id === modalId && m.type === 'EVENT' ? { ...m, outcome: { text, good, changes, fight } } : m));
       set(d);
     },
 
@@ -1282,7 +1305,6 @@ export const useRunStore = create<RunStore>((set, get) => {
       const d = snapshot(s);
       // 불면의 서약: 불 앞에 앉아도 아무 일도 일어나지 않는다
       const amount = d.noCamp ? 0 : CAMP_HEAL * (modal.bonus ? 2 : 1);
-      playSound(d.noCamp ? 'deny' : 'rest');
       heal(d, amount);
       addLog(d, d.noCamp
         ? t('불 앞에 앉았지만 잠이 오지 않는다', 'You sit by the fire but cannot rest')
@@ -1329,14 +1351,50 @@ export const useRunStore = create<RunStore>((set, get) => {
       const name = TRIAL_META[enc.trial].name;
       if (cleared) {
         const items: GainItem[] = [];
-        // 시련의 징표를 지니면 성공 보상이 늘어난다
+        // 보상은 매번 다르게 굴린다. 시련의 징표를 지니면 골드와 블록 수가 늘어난다.
         const boost = fxOf(d).trialReward;
-        const gold = Math.round(spec.gold * boost);
-        const blocks = Math.round(spec.blocks * boost);
-        d.gold += gold;
-        items.push({ kind: 'GOLD', amount: gold });
-        for (let i = 0; i < blocks; i++) grantBlock(d, items);
-        if (spec.tickets > 0) grantTickets(d, items, spec.tickets);
+        let gold = 0;
+        for (const reward of rollTrialRewards(d.act, { cursed: d.cursedBattles > 0 })) {
+          switch (reward.kind) {
+            case 'GOLD':
+              gold = Math.round(reward.amount * boost);
+              d.gold += gold;
+              items.push({ kind: 'GOLD', amount: gold });
+              break;
+            case 'BLOCKS':
+              for (let i = 0; i < Math.round(reward.count * boost); i++) grantBlock(d, items);
+              break;
+            case 'LARGE_BLOCK': {
+              const big = createRewardCard('EPIC');
+              d.hand.push(big);
+              items.push({ kind: 'CARD', card: big });
+              break;
+            }
+            case 'TICKET':
+              grantTickets(d, items, reward.count);
+              break;
+            case 'TRINKET':
+              // 장신구는 얻는 순간 따로 알림 창이 뜬다
+              grantTrinket(d);
+              break;
+            case 'HEAL': {
+              const healed = heal(d, Math.round(d.maxHp * reward.ratio));
+              if (healed > 0) items.push({ kind: 'HEAL', amount: healed });
+              break;
+            }
+            case 'MAX_HP':
+              d.maxHp += reward.amount;
+              d.hp += reward.amount;
+              items.push({ kind: 'MAX_HP', amount: reward.amount });
+              break;
+            case 'CLEANSE':
+              if (d.cursedBattles > 0) {
+                items.push({ kind: 'CLEANSE', count: d.cursedBattles });
+                d.cursedBattles = 0;
+              }
+              break;
+          }
+        }
         addLog(d, t(`${name.KR} 돌파! 골드 +${gold}`, `${name.EN} cleared! +${gold}G`), 'good');
         pushGain(d, t(`${name.KR} 돌파`, `${name.EN} cleared`), mergeGold(items), 0);
       } else if (enc.trialPenalty) {

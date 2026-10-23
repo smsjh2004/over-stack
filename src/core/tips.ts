@@ -22,4 +22,6 @@ export const TIPS: Localized[] = [
   { KR: '훈련장에서 전직 스킬의 연출과 효과를 미리 볼 수 있어요.', EN: 'Preview every class skill in Training.' },
   { KR: '녹화나 화면 공유 중에 끊기면 설정에서 이펙트 강도를 낮춰 보세요.', EN: 'Stuttering while recording or streaming? Lower the effect level in Settings.' },
   { KR: '설정에서 DAS, ARR, 소프트 드롭 속도를 손에 맞게 바꿀 수 있어요.', EN: 'Tune DAS, ARR and soft drop speed in Settings.' },
+  { KR: '큰 블록은 넓게 밝혀 주지만 좁은 틈에는 들어가지 않아요. 작은 조각 블록은 막다른 틈을 메우는 비상용으로 아껴 두세요.', EN: 'Large blocks light a lot but cannot squeeze into gaps. Keep small blocks as a spare for tight corners.' },
+  { KR: '블록을 몰아 놓아 지도 한쪽이 꽉 막히지 않게 하세요. 다음 블록이 들어갈 자리를 남겨 두는 것이 요령이에요.', EN: 'Do not pack one side of the map solid. Always leave room where your next block can go.' },
 ];

@@ -8,7 +8,6 @@ import type { BaseLevels, ClearKind, Family, Levels } from '../../core/battle/up
 import type { Language } from '../../types/game';
 import { TOTAL_HEIGHT } from '../../core/constants';
 import { OPENING_BUFF_MS } from '../../core/items/effects';
-import { playSound } from '../../core/audio';
 import type { TrinketEffects } from '../../core/items/effects';
 
 /** 스킬 수치 (기획안 3-4). 인덱스는 전직 단계 1~3 */
@@ -250,8 +249,6 @@ export const useBattleSkills = (deps: SkillDeps) => {
     const need = needOf(family);
     if (!need || chargesRef.current[family] >= need) return;
     const next = Math.min(need, chargesRef.current[family] + 1);
-    // 이번에 가득 찼으면 쓸 수 있다고 알려 준다
-    if (next >= need) playSound('skillready');
     setCharges({ ...chargesRef.current, [family]: next });
   }, [needOf, setCharges]);
 

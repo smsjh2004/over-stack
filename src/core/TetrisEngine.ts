@@ -4,16 +4,14 @@ import type { Piece } from './constants';
 import type { PieceKind, TetrominoType } from '../types/tetromino';
 
 export const GARBAGE_COLOR = '#3d4148';
-/** 폭탄 칸 색. 방해줄보다 붉게 해서 바로 눈에 띄게 한다. */
-export const BOMB_COLOR = '#6d2320';
 
 export type CellKind = PieceKind | 'GARBAGE';
 
 /**
  * 보드 한 칸. 강화 시스템에서 칸마다 미노 종류를 읽을 수 있도록 색 외에 종류도 저장한다.
- * 특수 전투 규칙에서 쓰는 표시도 여기에 붙는다. 폭탄은 남은 숫자를, 보물은 참을 갖는다.
+ * 특수 전투 규칙에서 쓰는 표시도 여기에 붙는다. 발굴의 보물 칸은 treasure가 참이다.
  */
-export type Cell = { kind: CellKind; color: string; placedAt: number; bomb?: number; treasure?: boolean } | null;
+export type Cell = { kind: CellKind; color: string; placedAt: number; treasure?: boolean } | null;
 
 /** 지운 칸의 종류별 개수 (강화 데미지 계산용) */
 export type KindCounts = Partial<Record<CellKind, number>>;
@@ -22,14 +20,14 @@ export type ClearInfo = {
   lines: number;
   /** 이번에 지운 줄에 들어 있던 보물 칸 수 (발굴) */
   treasures: number;
-  /** 이번에 지운 줄에서 없앤 폭탄 수 (폭탄 해체) */
-  defused: number;
   /** 지워진 줄의 위치 (연출용). 지우기 전 격자 기준이다. */
   rows: number[];
   isTSpin: boolean;
   isTSpinMini: boolean;
   isPerfectClear: boolean;
   combo: number;
+  /** 이번 클리어가 백투백으로 이어졌는가 (직전 어려운 클리어에 이어 또 어려운 클리어) */
+  backToBack: boolean;
   pieceType: PieceKind;
   kinds: KindCounts;
 };
@@ -53,9 +51,11 @@ export class TetrisEngine {
 
   combo: number = -1;
 
-  /** 마지막 줄 제거에서 나온 보물 칸 수와 없앤 폭탄 수 (특수 전투 규칙) */
+  /** 직전 줄 제거가 어려운 클리어(테트리스, T-스핀)였는가. 쉬운 클리어로만 끊긴다. */
+  backToBack: boolean = false;
+
+  /** 마지막 줄 제거에서 나온 보물 칸 수 (발굴) */
   lastTreasures: number = 0;
-  lastDefused: number = 0;
 
   /** 주술사: 자연 소환 n개마다 저주 미노 (0이면 없음). 7-bag 순서는 건드리지 않는다. */
   hexEvery = 0;
@@ -224,10 +224,18 @@ export class TetrisEngine {
     if (linesCleared > 0) this.combo += 1;
     else if (!opts.keepCombo) this.combo = -1;
 
+    // 백투백: 테트리스와 T-스핀(미니 포함)이 이어지면 유지된다. 줄을 못 지운 블록은 상태를 건드리지 않는다.
+    let backToBack = false;
+    if (linesCleared > 0) {
+      const hard = linesCleared >= 4 || tspinInfo.isTSpin;
+      backToBack = hard && this.backToBack;
+      this.backToBack = hard;
+    }
+
     return {
       lines: linesCleared,
+      backToBack,
       treasures: this.lastTreasures,
-      defused: this.lastDefused,
       rows: clearedRows,
       isTSpin: tspinInfo.isTSpin,
       isTSpinMini: tspinInfo.isMini,
@@ -281,13 +289,15 @@ export class TetrisEngine {
       this.grid[y] = Array(GRID_WIDTH).fill(null);
     }
     this.combo = -1;
+    this.backToBack = false;
   }
 
   /**
    * 발굴: 바닥에 방해줄을 깔고 그 안에 보물을 묻는다.
    * 줄마다 구멍을 하나씩 다른 자리에 두어 한 번에 여러 줄이 지워지지 않게 한다.
+   * 보물은 판 맨 아래 depth줄 안에만 묻는다. 위에 쌓인 방해줄을 줄줄이 지워 파 내려가야 닿는다.
    */
-  seedDig(rows: number, treasures: number): void {
+  seedDig(rows: number, treasures: number, depth = rows): void {
     const now = Date.now();
     const n = Math.min(rows, GRID_HEIGHT - 2);
     for (let i = 0; i < n; i++) {
@@ -296,9 +306,10 @@ export class TetrisEngine {
       this.grid.push(Array.from({ length: GRID_WIDTH }, (_, x): Cell =>
         x === hole ? null : { kind: 'GARBAGE', color: GARBAGE_COLOR, placedAt: now }));
     }
-    // 묻힌 칸 중에서 보물 자리를 고른다
+    // 묻힌 칸 중에서 보물 자리를 고른다 (맨 아래 depth줄 안). 위의 방해줄을 다 파내야 닿는다.
+    const top = TOTAL_HEIGHT - n;
     const spots: { y: number; x: number }[] = [];
-    for (let y = TOTAL_HEIGHT - n; y < TOTAL_HEIGHT; y++) {
+    for (let y = Math.max(top, TOTAL_HEIGHT - Math.max(1, depth)); y < TOTAL_HEIGHT; y++) {
       for (let x = 0; x < GRID_WIDTH; x++) if (this.grid[y][x]) spots.push({ y, x });
     }
     for (let i = 0; i < treasures && spots.length > 0; i++) {
@@ -308,44 +319,6 @@ export class TetrisEngine {
     }
   }
 
-  /**
-   * 폭탄 해체: 쌓인 블록 위에 폭탄을 하나 얹는다.
-   * 가장 낮게 쌓인 칸을 골라, 플레이어가 지울 수 있는 자리에 둔다.
-   */
-  plantBomb(fuse: number): boolean {
-    const now = Date.now();
-    let best = -1;
-    let bestTop = -1;
-    for (let x = 0; x < GRID_WIDTH; x++) {
-      let top = TOTAL_HEIGHT;
-      for (let y = 0; y < TOTAL_HEIGHT; y++) {
-        if (this.grid[y][x]) { top = y; break; }
-      }
-      if (top > bestTop) { bestTop = top; best = x; }
-    }
-    const y = bestTop - 1;
-    if (best < 0 || y < BUFFER_HEIGHT) return false;
-    this.grid[y][best] = { kind: 'GARBAGE', color: BOMB_COLOR, placedAt: now, bomb: fuse };
-    return true;
-  }
-
-  /** 블록을 놓을 때마다 폭탄 숫자를 하나씩 줄인다. 0이 된 폭탄은 사라지고 그 수를 돌려준다. */
-  tickBombs(): number {
-    let exploded = 0;
-    for (let y = 0; y < TOTAL_HEIGHT; y++) {
-      for (let x = 0; x < GRID_WIDTH; x++) {
-        const cell = this.grid[y][x];
-        if (!cell || cell.bomb === undefined) continue;
-        cell.bomb -= 1;
-        if (cell.bomb <= 0) {
-          this.grid[y][x] = null;
-          exploded += 1;
-        }
-      }
-    }
-    return exploded;
-  }
-
   /** 엘리트 변형 '거울': 쌓인 블록을 좌우 반전한다. */
   mirror(): void {
     this.grid = this.grid.map(row => [...row].reverse());
@@ -353,15 +326,13 @@ export class TetrisEngine {
 
   clearLines(kinds?: KindCounts, rows?: number[]): number {
     let linesCleared = 0;
-    // 지운 줄에 묻혀 있던 보물과 폭탄을 센다
+    // 지운 줄에 묻혀 있던 보물을 센다
     this.lastTreasures = 0;
-    this.lastDefused = 0;
     // 위에서 몇 줄이 빠졌는지 세어, 지우기 전 위치를 그대로 알려 준다
     for (let y = TOTAL_HEIGHT - 1; y >= 0; y--) {
       if (this.grid[y].every(cell => cell !== null)) {
         for (const cell of this.grid[y]) {
           if (cell?.treasure) this.lastTreasures += 1;
-          if (cell?.bomb !== undefined) this.lastDefused += 1;
         }
         if (kinds) countRow(this.grid[y], kinds);
         if (rows) rows.push(y + linesCleared);

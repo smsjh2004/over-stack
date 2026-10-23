@@ -175,6 +175,70 @@
   gap: 8px;
 }
 
+/* 난이도 모드: 단계 고르기 */
+.ascGrid {
+  display: grid;
+  grid-template-columns: repeat(5, 64px);
+  gap: 12px;
+}
+
+.ascStep {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  height: 64px;
+  margin: var(--px);
+  font-family: var(--f-11);
+  font-size: 24px;
+  color: var(--text);
+  background: var(--rose);
+  box-shadow: var(--outline), inset 0 var(--px) 0 0 var(--rose-light), var(--drop);
+}
+
+.ascStep:hover:not(:disabled) {
+  transform: translateY(-3px);
+}
+
+.ascStep:disabled {
+  color: var(--text-3);
+  background: var(--panel-2);
+  box-shadow: var(--outline);
+  filter: grayscale(0.6);
+}
+
+.ascStepDone {
+  color: var(--accent);
+}
+
+.ascStepOn {
+  background: #6d211c;
+  box-shadow: var(--outline), inset 0 var(--px) 0 0 #a3453c, 0 0 0 var(--px) var(--accent);
+}
+
+.ascInfo {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: min(420px, 100%);
+  padding: 14px 16px 16px;
+  background: var(--dither), var(--slot);
+  box-shadow: var(--outline);
+}
+
+.ascInfoTitle {
+  font-family: var(--f-11);
+  font-size: 20px;
+  font-weight: 400;
+  color: var(--accent);
+}
+
+@media (max-width: 520px) {
+  .ascGrid {
+    grid-template-columns: repeat(5, 1fr);
+  }
+}
+
 @media (max-width: 520px) {
   .title {
     font-size: 24px;
@@ -480,25 +544,6 @@
   font-family: var(--f-11);
   font-size: 12px;
   color: #ff9c8c;
-}
-
-/* ── 지니고 가는 블록 ── */
-.gateHand {
-  position: relative;
-  z-index: 1;
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  margin: var(--px);
-  padding: 8px 14px 10px;
-  background: rgb(12 9 16 / 0.85);
-  box-shadow: var(--outline), inset 0 0 0 var(--px) #34293f;
-}
-
-.gateHandLabel {
-  font-family: var(--f-11);
-  font-size: 12px;
-  color: #9b8ab0;
 }
 
 @media (prefers-reduced-motion: reduce) {

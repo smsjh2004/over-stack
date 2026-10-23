@@ -31,20 +31,6 @@
 }
 
 /* 설정 되돌리기 줄. 설정이 어디에 남는지도 여기서 알려준다. */
-.resetRow {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  margin-top: 18px;
-  padding-top: 14px;
-  border-top: var(--px) solid var(--slot);
-}
-
-.resetHint {
-  font-family: var(--f-11);
-  font-size: 12px;
-  color: var(--text-3);
-}
 
 .cardHead {
   display: flex;
@@ -257,16 +243,11 @@
   50% { opacity: 0.5; }
 }
 
-.statsPlaceholder {
-  padding: 32px 0;
-  font-size: 15px;
-  color: var(--text-3);
-  text-align: center;
-}
-
 .footer {
+  align-items: center;
+  gap: 10px;
   display: flex;
-  justify-content: flex-end;
+  justify-content: flex-start;
   padding: 12px 17px 17px;
   border-top: var(--px) dashed var(--rose-dark);
 }
@@ -313,4 +294,46 @@
 
 .toggleText {
   line-height: 1;
+}
+
+/* 완료 버튼은 언제나 오른쪽 끝 */
+.footerDone {
+  margin-left: auto;
+}
+
+/* 설정 묶음의 머리: 금색 제목 옆으로 구분선이 이어진다. 첫 묶음이 아니면 위에 여백을 더 둔다. */
+.sectionHead {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-bottom: -10px;
+}
+
+.sectionHead:not(:first-child) {
+  margin-top: 10px;
+}
+
+.sectionTitle {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-family: var(--f-11);
+  font-size: 15px;
+  font-weight: 400;
+  color: var(--accent);
+  text-shadow: 2px 2px 0 var(--ink);
+}
+
+.sectionTitle::after {
+  content: '';
+  flex: 1;
+  height: var(--px);
+  background: var(--rose-dark);
+  box-shadow: 0 var(--px) 0 0 rgb(0 0 0 / 0.35);
+}
+
+.sectionDesc {
+  font-family: var(--f-11);
+  font-size: 12px;
+  color: var(--text-3);
 }

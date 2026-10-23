@@ -5,9 +5,9 @@ import type { ClearInfo } from '../TetrisEngine';
 
 /** 테스트용 줄 제거 정보. 필요한 값만 덮어쓴다. */
 const info = (over: Partial<ClearInfo> = {}): ClearInfo => ({
-  lines: 1, treasures: 0, defused: 0, rows: [21],
+  lines: 1, treasures: 0, rows: [21],
   isTSpin: false, isTSpinMini: false, isPerfectClear: false,
-  combo: 0, pieceType: 'T', kinds: {},
+  combo: 0, backToBack: false, pieceType: 'T', kinds: {},
   ...over,
 });
 
@@ -38,6 +38,20 @@ describe('lineBase', () => {
   it('기본 강화를 올리면 데미지가 늘어난다', () => {
     const base = { ...emptyBaseLevels(), MULTI: 5 };
     expect(lineBase(2, false, 0, base)).toBeGreaterThan(lineBase(2, false, 0));
+  });
+});
+
+describe('calcDamage 백투백', () => {
+  it('백투백이면 데미지가 50% 늘고, 아니면 그대로다', () => {
+    const levels = { ...emptyLevels(), DRILL: 5 };
+    const plain = calcDamage(info({ lines: 4 }), levels);
+    const b2b = calcDamage(info({ lines: 4, backToBack: true }), levels);
+    expect(b2b).toBe(Math.round(plain * 1.5));
+    expect(b2b).toBeGreaterThan(plain);
+  });
+
+  it('갑옷에 막힌 공격은 백투백이어도 0이다', () => {
+    expect(calcDamage(info({ lines: 1, backToBack: true }), emptyLevels(), { armor: true })).toBe(0);
   });
 });
 

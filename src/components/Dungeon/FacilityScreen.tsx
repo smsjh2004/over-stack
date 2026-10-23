@@ -2,7 +2,8 @@ import React, { useEffect, useRef, useState } from 'react';
 import { ArrowLeft, ArrowRight, Coins, Fire, Heart, Zap } from 'pixelarticons/react';
 import type { FacilityModal } from '../../types/dungeon';
 import type { Language } from '../../types/game';
-import { NOTHING, findEvent, outcomesOf } from '../../core/dungeon/events';
+import { NOTHING, UNKNOWN, findEvent, outcomesOf, scaledCost } from '../../core/dungeon/events';
+import type { Branch } from '../../core/dungeon/events';
 import { ACTION_META, actionFor } from '../../core/dungeon/eventActions';
 import type { EventActionId } from '../../core/dungeon/eventActions';
 import { tx } from '../../core/i18n';
@@ -71,6 +72,7 @@ const CampScene: React.FC<{ modal: Extract<FacilityModal, { type: 'CAMP' }>; lan
  */
 const EventScene: React.FC<{ modal: Extract<FacilityModal, { type: 'EVENT' }>; lang: Language }> = ({ modal, lang }) => {
   const gold = useRunStore(s => s.gold);
+  const act = useRunStore(s => s.act);
   const chooseEvent = useRunStore(s => s.chooseEvent);
   const leaveFacility = useRunStore(s => s.leaveFacility);
   const ev = findEvent(modal.eventId);
@@ -122,9 +124,11 @@ const EventScene: React.FC<{ modal: Extract<FacilityModal, { type: 'EVENT' }>; l
       {!outcome && !acting && (
         <div className={styles.voidChoices}>
           {ev.choices.map((choice, i) => {
-            // 고르기 전에 무엇을 얼마의 확률로 얻고 잃는지 그대로 보여준다
-            const branches = outcomesOf(choice);
-            const poor = !!choice.cost && gold < choice.cost;
+            // 고르기 전에 무엇을 얼마의 확률로 얻고 잃는지 보여준다. 수치는 지금 막의 값이다.
+            // 결과를 숨긴 선택지는 "무슨 일이 일어날지 모른다"고만 적는다.
+            const branches: Branch[] = choice.veiled ? [{ chance: null, parts: [UNKNOWN] }] : outcomesOf(choice, act);
+            const cost = scaledCost(choice, act);
+            const poor = !!cost && gold < cost;
             return (
               <button
                 key={i}
@@ -135,9 +139,9 @@ const EventScene: React.FC<{ modal: Extract<FacilityModal, { type: 'EVENT' }>; l
                 <span className={styles.voidChoiceBody}>
                   <span className={styles.voidChoiceLabel}>
                     {choice.label[lang]}
-                    {choice.cost !== undefined && (
+                    {cost !== undefined && (
                       <em className={`${styles.voidCost} ${poor ? styles.voidCostShort : ''}`}>
-                        <Pix icon={Coins} size={12} /> {tx(lang, `필요 ${choice.cost}G`, `needs ${choice.cost}G`)}
+                        <Pix icon={Coins} size={12} /> {tx(lang, `필요 ${cost}G`, `needs ${cost}G`)}
                       </em>
                     )}
                   </span>
@@ -177,7 +181,9 @@ const EventScene: React.FC<{ modal: Extract<FacilityModal, { type: 'EVENT' }>; l
             ))}
           </ul>
           <button className="btn btn-primary" onClick={() => leaveFacility(modal.id)} autoFocus>
-            {tx(lang, '던전으로 돌아간다', 'Back to the dungeon')} <kbd>Enter</kbd>
+            {outcome.fight
+              ? tx(lang, '맞서 싸운다', 'Stand and fight')
+              : tx(lang, '던전으로 돌아간다', 'Back to the dungeon')} <kbd>Enter</kbd>
           </button>
         </div>
       )}

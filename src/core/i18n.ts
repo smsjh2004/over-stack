@@ -9,7 +9,6 @@ export const TRANSLATIONS = {
     tabGame: '게임 설정',
     tabControls: '컨트롤',
     tabLanguage: '언어',
-    tabStats: '통계',
     
     // Game Settings
     dasLabel: 'DAS (입력 지연)',
@@ -105,7 +104,6 @@ export const TRANSLATIONS = {
     tabGame: 'Game',
     tabControls: 'Controls',
     tabLanguage: 'Language',
-    tabStats: 'Stats',
     
     // Game Settings
     dasLabel: 'DAS (Delayed Auto Shift)',
