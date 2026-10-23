@@ -7,7 +7,7 @@ import {
   chargeText, familyBonus, maxLevelFor, recommendedLevelForAct, tierOf, totalUpgradeLevel,
 } from '../../core/battle/upgrades';
 import { useRunStore } from '../../store/useRunStore';
-import { trinketEffects } from '../../core/items/effects';
+import { flatWithLevels, trinketEffects } from '../../core/items/effects';
 import { FamilyGlyph, Pix } from '../common/GameIcons';
 import { DamageTable } from '../common/DamageTable';
 import styles from './Dungeon.module.css';
@@ -64,7 +64,7 @@ export const InfoModal: React.FC<{ lang: Language; onClose: () => void }> = ({ l
           levels={levels}
           baseLevels={baseLevels}
           lang={lang}
-          flat={gear.flatDamage}
+          flat={flatWithLevels(gear, levels)}
           comboBonus={gear.comboRate}
           perfect={gear.perfectBonus}
         />

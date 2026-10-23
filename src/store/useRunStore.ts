@@ -15,7 +15,8 @@ import {
   getPlacementCells, isPerfectClear, isPerfectFit,
 } from '../core/dungeon/rules';
 import type { PlacementError } from '../core/dungeon/rules';
-import { pick, randInt, shuffle, uid } from '../core/random';
+import { pick, randInt, uid } from '../core/random';
+import { rollTrinketChoices } from '../core/items/trinketDrops';
 import { TIPS } from '../core/tips';
 import { TRINKETS, TRINKET_BY_ID } from '../core/items/trinkets';
 import { HAND_SOFT_CAP, trinketEffects } from '../core/items/effects';
@@ -300,27 +301,21 @@ const addLog = (d: RunData, text: L, tone: LogTone = 'info') => {
 const fxOf = (d: RunData) => trinketEffects(d.trinkets);
 
 /**
- * 아직 지니지 않은 장신구 하나를 준다.
- * 다 모았으면 아무것도 주지 않는다.
+ * 아직 지니지 않은 장신구 중에서 고를 거리를 뽑는다.
+ * 막이 깊을수록 높은 등급이 잘 나온다 (core/items/trinketDrops.ts).
  */
-const grantTrinket = (d: RunData) => {
-  const pool = TRINKETS.filter(t => !d.trinkets.includes(t.id));
-  if (pool.length === 0) return;
-  gainTrinket(d, pick(pool).id);
-};
-
-/** 아직 지니지 않은 장신구 중에서 고를 거리를 뽑는다 */
-const trinketChoices = (d: RunData, count = 3): string[] =>
-  shuffle(TRINKETS.filter(t => !d.trinkets.includes(t.id))).slice(0, count).map(t => t.id);
+const trinketChoices = (d: RunData, act = d.act): string[] => rollTrinketChoices(d.trinkets, act);
 
 /**
- * 장신구를 고르는 창을 연다.
+ * 장신구를 고르는 창을 연다 (엘리트·보스·이벤트·시련·시작 특전 모두 여기로 온다).
  * 후보가 모자라면 남은 것만 깔고, 하나도 없으면 창을 열지 않는다.
+ * actBonus만큼 위 막의 등급 가중치를 쓴다 (보스는 1).
  */
-const pushTrinketPick = (d: RunData, times: number) => {
-  const ids = trinketChoices(d);
+const pushTrinketPick = (d: RunData, times: number, actBonus = 0) => {
+  const act = d.act + actBonus;
+  const ids = trinketChoices(d, act);
   if (ids.length === 0 || times <= 0) return;
-  d.modals.push({ type: 'PICK_TRINKET', id: uid('modal'), ids, left: times, total: times });
+  d.modals.push({ type: 'PICK_TRINKET', id: uid('modal'), ids, left: times, total: times, act });
 };
 
 /**
@@ -328,7 +323,7 @@ const pushTrinketPick = (d: RunData, times: number) => {
  * 최대 체력처럼 그 자리에서 값이 바뀌는 것은 여기에서 한 번만 반영한다.
  * 나머지는 fxOf가 읽어 간다.
  */
-const gainTrinket = (d: RunData, id: string) => {
+const gainTrinket = (d: RunData, id: string, announce = true) => {
   const trinket = TRINKET_BY_ID[id];
   if (!trinket) return;
   const before = fxOf(d);
@@ -347,6 +342,8 @@ const gainTrinket = (d: RunData, id: string) => {
   // 오만의 왕관: 강화 하나가 곧바로 만렙이 된다
   if (!before.maxOneUpgrade && after.maxOneUpgrade) maxRandomUpgrade(d);
   addLog(d, t(`${trinket.name.KR}을(를) 손에 넣었다`, `Gained ${trinket.name.EN}`), 'good');
+  // 셋 중에서 직접 고른 것은 이미 효과를 보고 골랐으니 다시 알리지 않는다
+  if (!announce) return;
   // 어디에서 얻었든 무엇을 얻었는지 창으로 보여준다. 상점이나 뽑기 위에 바로 뜨도록 맨 앞에 넣는다.
   d.modals.unshift({
     type: 'GAIN',
@@ -757,7 +754,7 @@ const applyEffect = (d: RunData, effect: EventEffect) => {
       }
     }
   }
-  for (let i = 0; i < (effect.trinkets ?? 0); i++) grantTrinket(d);
+  if (effect.trinkets) pushTrinketPick(d, effect.trinkets);
   // 이벤트에서 적이 튀어나왔다. 이벤트 화면을 나서면 이 전투가 바로 시작된다.
   if (effect.fight) {
     const elite = effect.fight === 'ELITE';
@@ -838,9 +835,10 @@ const startAct = (d: RunData, act: number) => {
   if (act > 1) topUpBlocks(d);
 };
 
-export const battleGold = (enc: Encounter, timeMs: number, topOuts: number) => {
+/** goldMult는 장신구가 주는 전투 골드 배수 (행운의 동전, 피의 계약) */
+export const battleGold = (enc: Encounter, timeMs: number, topOuts: number, goldMult = 1) => {
   const grade = gradeBattle(enc, timeMs, topOuts);
-  return { grade, gold: battleGoldFor(enc, grade) };
+  return { grade, gold: Math.round(battleGoldFor(enc, grade) * goldMult) };
 };
 
 /** 그 칸에 놓인 물건의 정가. 장신구는 무엇이 나왔느냐에 따라 달라진다. */
@@ -1158,10 +1156,10 @@ export const useRunStore = create<RunStore>((set, get) => {
       const id = modal.ids[index];
       if (!id || !TRINKET_BY_ID[id]) return;
       const d = snapshot(s);
-      gainTrinket(d, id);
+      gainTrinket(d, id, false);
       // 고를 차례가 남았으면 새 후보를 깔고, 아니면 창을 닫는다
       const left = modal.left - 1;
-      const next = left > 0 ? trinketChoices(d) : [];
+      const next = left > 0 ? trinketChoices(d, modal.act ?? d.act) : [];
       d.modals = left > 0 && next.length > 0
         ? d.modals.map(m => (m.id === modalId && m.type === 'PICK_TRINKET' ? { ...m, left, ids: next } : m))
         : d.modals.filter(m => m.id !== modalId);
@@ -1374,8 +1372,8 @@ export const useRunStore = create<RunStore>((set, get) => {
               grantTickets(d, items, reward.count);
               break;
             case 'TRINKET':
-              // 장신구는 얻는 순간 따로 알림 창이 뜬다
-              grantTrinket(d);
+              // 장신구는 보상 공개가 끝난 뒤 셋 중 하나를 고른다
+              pushTrinketPick(d, 1);
               break;
             case 'HEAL': {
               const healed = heal(d, Math.round(d.maxHp * reward.ratio));
@@ -1443,7 +1441,7 @@ export const useRunStore = create<RunStore>((set, get) => {
 
       const d = snapshot(s);
       d.currentEncounter = null;
-      const { grade, gold } = battleGold(enc, timeMs, topOuts);
+      const { grade, gold } = battleGold(enc, timeMs, topOuts, fxOf(d).goldMult);
       d.gold += gold;
       d.stats.battlesWon += 1;
       nextTip(d);
@@ -1479,7 +1477,8 @@ export const useRunStore = create<RunStore>((set, get) => {
       // 광부의 곡괭이: 이긴 전투마다 블록을 더 준다
       for (let i = 0; i < fxOf(d).extraWinBlocks; i++) grantBlock(d, items);
       // 엘리트와 보스는 장신구를 떨어뜨린다
-      if (enc.kind !== 'NORMAL') grantTrinket(d);
+      // 보스는 한 막 위의 등급 가중치로 후보를 뽑는다
+      if (enc.kind !== 'NORMAL') pushTrinketPick(d, 1, enc.kind === 'BOSS' ? 1 : 0);
       // 엘리트·보스는 대형 블록을 하나 더 준다
       if (enc.kind !== 'NORMAL') {
         const big = createRewardCard('EPIC');

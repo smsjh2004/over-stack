@@ -11,6 +11,7 @@ import type { Language } from '../../types/game';
 import { tx } from '../../core/i18n';
 import { TIPS } from '../../core/tips';
 import { TRINKET_BY_ID } from '../../core/items/trinkets';
+import { setNote } from '../../core/items/sets';
 import { TrinketGlyph } from '../common/ItemGlyph';
 import { ItemTip } from '../common/ItemTip';
 
@@ -302,7 +303,10 @@ export const DungeonScreen: React.FC = () => {
                     desc={trinket.desc[lang]}
                     rarity={trinket.rarity}
                     cursed={trinket.cursed}
-                    note={trinket.cursed ? tx(lang, '대가가 따르는 물건이에요', 'It takes its due') : undefined}
+                    note={[
+                      trinket.cursed ? tx(lang, '대가가 따르는 물건이에요', 'It takes its due') : null,
+                      setNote(id, run.trinkets, lang),
+                    ].filter(Boolean).join(' / ') || undefined}
                     lang={lang}
                   >
                     <span className={`${styles.beltSlot} ${trinket.cursed ? styles.beltCursed : ''}`}>

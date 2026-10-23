@@ -7,7 +7,7 @@ import {
 import type { BaseLevels, ClearKind, Family, Levels } from '../../core/battle/upgrades';
 import type { Language } from '../../types/game';
 import { TOTAL_HEIGHT } from '../../core/constants';
-import { OPENING_BUFF_MS } from '../../core/items/effects';
+import { OPENING_BUFF_MS, flatWithLevels } from '../../core/items/effects';
 import type { TrinketEffects } from '../../core/items/effects';
 
 /** 스킬 수치 (기획안 3-4). 인덱스는 전직 단계 1~3 */
@@ -108,7 +108,8 @@ export const useBattleSkills = (deps: SkillDeps) => {
   /** 첫 일격의 반지: 이번 전투에서 아직 한 줄도 지우지 않았는가 */
   const firstClearRef = useRef(true);
   /** 흉갑 조각: 이번 전투의 첫 방해줄 공격을 아직 막지 않았는가 */
-  const negateRef = useRef(false);
+  /** 이번 전투에서 아직 무효로 만들 수 있는 방해줄 공격 수 (흉갑 조각, 망루) */
+  const negateRef = useRef(0);
   /** 개전 버프가 풀리는 시각 (첫 숨의 부싯돌 계열) */
   const openingUntil = useRef(0);
   /** 쌓이는 앙금: 상쇄로 모은 추가 데미지 */
@@ -139,7 +140,7 @@ export const useBattleSkills = (deps: SkillDeps) => {
    */
   useEffect(() => {
     const tr = depsRef.current.trinkets;
-    negateRef.current = tr.negateFirstGarbage;
+    negateRef.current = tr.negateGarbageHits;
     // 개전 버프는 전투가 시작되는 순간부터 잰다
     if (tr.openingMult > 1) openingUntil.current = Date.now() + OPENING_BUFF_MS;
     if (tr.startShields > 0) setFx({ shields: tr.startShields });
@@ -188,6 +189,8 @@ export const useBattleSkills = (deps: SkillDeps) => {
     if (d.enemyHpRatio() < 0.25) mult *= tr.executeMult;
     // 산악 측연선: 위험하게 높이 쌓고 있을 때만 걸린다
     if (tr.highStackRows > 0 && d.stackHeight() >= tr.highStackRows) mult *= tr.highStackMult;
+    // 퍼펙트 클리어 계열: 줄을 지운 뒤 판이 낮게 남아 있을 때 걸린다
+    if (scoring && tr.lowStackRows > 0 && d.stackHeight() <= tr.lowStackRows) mult *= tr.lowStackMult;
     if (scoring) firstClearRef.current = false;
     return mult;
   }, []);
@@ -199,13 +202,14 @@ export const useBattleSkills = (deps: SkillDeps) => {
   const extraFlat = useCallback((tr: TrinketEffects): Record<ClearKind, number> => {
     const stack = cancelStackRef.current;
     const ramp = tr.tspinRampAt > 0 && tspinCountRef.current >= tr.tspinRampAt ? tr.tspinRampBonus : 0;
-    if (stack === 0 && ramp === 0) return tr.flatDamage;
+    // 장신구 세트: 그 공격을 맡은 블록 계열의 강화 레벨만큼 더한다
+    const flat = flatWithLevels(tr, depsRef.current.levels);
     return {
-      SINGLE: tr.flatDamage.SINGLE + stack,
-      DOUBLE: tr.flatDamage.DOUBLE + stack,
-      TRIPLE: tr.flatDamage.TRIPLE + stack,
-      TETRIS: tr.flatDamage.TETRIS + stack,
-      TSPIN: tr.flatDamage.TSPIN + stack + ramp,
+      SINGLE: flat.SINGLE + stack,
+      DOUBLE: flat.DOUBLE + stack,
+      TRIPLE: flat.TRIPLE + stack,
+      TETRIS: flat.TETRIS + stack,
+      TSPIN: flat.TSPIN + stack + ramp,
     };
   }, []);
 
@@ -279,10 +283,10 @@ export const useBattleSkills = (deps: SkillDeps) => {
   /** 방해줄이 올라오기 직전 보호막으로 막는다. 반격 단계면 막은 만큼 되돌려준다. */
   const absorbGarbage = useCallback((lines: number) => {
     const f = fxRef.current;
-    // 흉갑 조각: 이번 전투의 첫 방해줄 공격은 통째로 막는다
-    if (negateRef.current && lines > 0) {
-      negateRef.current = false;
-      depsRef.current.showFlash(depsRef.current.lang === 'KR' ? '흉갑 조각이 첫 공격을 막았다' : 'Cuirass Plate negated the first attack');
+    // 흉갑 조각·망루: 이번 전투의 처음 몇 번의 방해줄 공격은 통째로 막는다
+    if (negateRef.current > 0 && lines > 0) {
+      negateRef.current -= 1;
+      depsRef.current.showFlash(depsRef.current.lang === 'KR' ? '갑옷이 방해줄 공격을 막았다' : 'Your armor negated the attack');
       return lines;
     }
     const blocked = Math.min(lines, f.shields);

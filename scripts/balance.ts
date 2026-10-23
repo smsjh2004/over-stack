@@ -158,3 +158,17 @@ for (const id of ['clean_hands', 'spotless_oath', 'flawless_constellation', 'fla
   const gain = Math.round((pcDamage([id]) - PC_BASE) / PC_BASE * 1000) / 10;
   console.log(`${pad(t.name.KR, 22)}${pad(t.rarity, 11)}${pad(t.cost, 6)}${gain}%`);
 }
+
+// 퍼펙트 클리어 계열의 낮은 판 보너스 (2026-10-23). 줄 제거의 몇 %가 판 4줄 이하에서 나오느냐에 따라 값이 달라진다.
+console.log('');
+console.log('── 낮은 판 보너스까지 친 퍼펙트 계열 (평소 빌드, 줄 제거 중 낮은 판 비율별) ──');
+for (const id of ['clean_hands', 'flawless_sigil', 'spotless_oath', 'flawless_constellation']) {
+  const t = TRINKETS.find(x => x.id === id)!;
+  const fx = trinketEffects([id]);
+  const perfectPart = (totalDamage([id]) - BASELINE) / BASELINE;
+  const cells = [0.25, 0.4, 0.6].map(share => {
+    const gain = Math.round(((1 + perfectPart) * (1 + (fx.lowStackMult - 1) * share) - 1) * 1000) / 10;
+    return `${Math.round(share * 100)}%→${gain}%`;
+  });
+  console.log(`${pad(t.name.KR, 22)}${pad(t.rarity, 11)}${pad(t.cost, 6)}${cells.join('  ')}`);
+}

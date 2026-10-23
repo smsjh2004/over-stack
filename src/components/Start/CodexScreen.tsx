@@ -4,6 +4,7 @@ import { useGameStore } from '../../store/useGameStore';
 import { tx } from '../../core/i18n';
 import { TRINKETS, TRINKET_GROUPS } from '../../core/items/trinkets';
 import type { Trinket } from '../../core/items/trinkets';
+import { setOfTrinket } from '../../core/items/sets';
 import { ACTION_META, EVENT_ACTIONS, eventsUsing } from '../../core/dungeon/eventActions';
 import type { EventActionId } from '../../core/dungeon/eventActions';
 import { findEvent } from '../../core/dungeon/events';
@@ -102,6 +103,16 @@ export const CodexScreen: React.FC = () => {
             <ul className={styles.detailNotes}>
               <li>{tx(lang, '한 번 얻으면 런이 끝날 때까지 남는다.', 'Kept for the rest of the run.')}</li>
               {cursed && <li className={styles.cursedNote}>{tx(lang, '대가가 따르는 저주받은 물건이다.', 'A cursed thing. It takes its due.')}</li>}
+              {(() => {
+                const set = setOfTrinket(current.id);
+                if (!set) return null;
+                return (
+                  <li>
+                    {tx(lang, `${set.name.KR} 세트 (${set.members.length}종): `, `${set.name.EN} set (${set.members.length}): `)}
+                    {set.tiers.map(t => tx(lang, `${t.count}개 모으면 ${t.desc.KR}`, `${t.count} owned: ${t.desc.EN}`)).join(' / ')}
+                  </li>
+                );
+              })()}
             </ul>
           </article>
           )}

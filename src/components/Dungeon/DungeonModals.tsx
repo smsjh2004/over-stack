@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { Coins, Gift, Heart, Sparkles, Zap } from 'pixelarticons/react';
 import type { DungeonModal, GainItem, Rarity, RewardOption } from '../../types/dungeon';
 import { TRINKET_BY_ID } from '../../core/items/trinkets';
+import { setNote } from '../../core/items/sets';
 import { TrinketGlyph } from '../common/ItemGlyph';
 import type { Language } from '../../types/game';
 import { tx } from '../../core/i18n';
@@ -224,6 +225,7 @@ const GainReveal: React.FC<{
 export const DungeonModals: React.FC<{ lang: Language; onUpgrade: () => void }> = ({ lang, onUpgrade }) => {
   const modal: DungeonModal | undefined = useRunStore(s => s.modals[0]);
   const { chooseReward, dismissModal, pickTrinket } = useRunStore.getState();
+  const owned = useRunStore(s => s.trinkets);
   const affordable = useRunStore(s => countAffordable(
     s.gold, s.levels, s.baseLevels, s.mastery,
     baseCapForAct(s.act, s.mode === 'ENDLESS'), s.mode === 'ENDLESS',
@@ -302,10 +304,18 @@ export const DungeonModals: React.FC<{ lang: Language; onUpgrade: () => void }> 
               const trinket = TRINKET_BY_ID[id];
               if (!trinket) return null;
               return (
-                <button key={id} className={styles.option} onClick={() => pickTrinket(modal.id, i)}>
+                <button key={id} className={styles.option} onClick={() => pickTrinket(modal.id, i)}
+                  style={{ boxShadow: `inset 0 0 0 var(--px) ${trinket.cursed ? 'var(--danger)' : RARITY_COLOR[trinket.rarity]}` }}>
                   <div className={styles.optionVisual}><TrinketGlyph id={id} size={48} /></div>
+                  {/* 등급을 색과 글로 보여 줘 무엇이 귀한지 바로 알게 한다 */}
+                  <div className={styles.optionDesc} style={{ color: trinket.cursed ? 'var(--danger)' : RARITY_COLOR[trinket.rarity] }}>
+                    {trinket.cursed ? tx(lang, '저주', 'Cursed') : RARITY_NAME[trinket.rarity][lang === 'KR' ? 0 : 1]}
+                  </div>
                   <div className={styles.optionTitle}>{trinket.name[lang]}</div>
                   <div className={styles.optionDesc}>{trinket.desc[lang]}</div>
+                  {setNote(id, owned, lang) && (
+                    <div className={styles.optionDesc} style={{ color: 'var(--accent)' }}>{setNote(id, owned, lang)}</div>
+                  )}
                   {trinket.cursed && (
                     <div className={styles.optionDesc} style={{ color: 'var(--danger)' }}>
                       {tx(lang, '대가가 따른다', 'It takes its due')}

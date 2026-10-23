@@ -456,7 +456,7 @@ const pagesFor = (lang: Language): Page[] => {
         'Once gained, a trinket works for the rest of the run.',
       ],
       points: [
-        ['엘리트와 보스를 이기면 반드시 하나를 받아요. 상점, 이벤트, 라인 클리어 상자, 일부 시작 특전에서도 얻어요.', 'Every elite and boss drops one. Shops, events, line clear boxes and some starting boons give them too.'],
+        ['엘리트와 보스를 이기면 후보 셋 중 하나를 골라 받아요. 막이 깊을수록, 보스일수록 높은 등급이 잘 나와요. 상점, 이벤트, 라인 클리어 상자, 일부 시작 특전에서도 얻어요.', 'Beat an elite or boss and pick one of three. Deeper acts and bosses offer rarer ones. Shops, events, line clear boxes and some starting boons give them too.'],
         ['등급은 일반, 희귀, 에픽, 전설 넷이고 색으로 구분돼요. 장신구 칸을 가리키면 이름과 효과가 떠요.', 'Rarities are common, rare, epic and legendary, each with its own color. Hover a slot to see its name and effect.'],
         ['테두리가 붉은 것은 저주 장신구예요. 효과가 강한 대신 체력이 줄거나 모든 전투가 엘리트가 되는 식의 대가가 따라요.', 'Red-bordered slots are cursed trinkets: strong, but with a price such as lower HP or every fight becoming an elite.'],
         ['장신구가 올려 준 데미지는 [내 정보]의 공격별 데미지에 함께 들어가요. 전체 목록은 메인 화면의 도감에서 볼 수 있어요.', 'Trinket damage is included in [My info]. The full list is in the Codex on the main menu.'],

@@ -101,6 +101,8 @@ export type PickTrinketModal = {
   ids: string[];
   /** 남은 고르기 횟수 (지금 것 포함) */
   left: number;
+  /** 후보를 뽑을 때 쓰는 막 (보스는 한 막 위). 없으면 지금 막. */
+  act?: number;
   /** 전체 고르기 횟수 */
   total: number;
 };

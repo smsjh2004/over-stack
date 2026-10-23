@@ -26,7 +26,7 @@ import { BoardCanvas as TetrisBoard, PiecePreview } from './BoardCanvas';
 import { CastScene, ClearFxLayer, FreezeChains, GuardBackdrop, StunOverlay, TimeStopBackdrop } from './SkillFx';
 import { isDangerStack } from '../../core/battle/danger';
 import { DamageTable } from '../common/DamageTable';
-import { trinketEffects } from '../../core/items/effects';
+import { flatWithLevels, trinketEffects } from '../../core/items/effects';
 import { TRINKET_BY_ID } from '../../core/items/trinkets';
 import { TrinketGlyph } from '../common/ItemGlyph';
 import { ItemTip } from '../common/ItemTip';
@@ -603,7 +603,7 @@ const Duel: React.FC<{ encounter: Encounter }> = ({ encounter }) => {
   }, [changePhase, onLock]);
 
   const elapsed = phase === 'INTRO' ? 0 : Math.max(0, (endedAt || now) - startedAt);
-  const result = phase === 'WIN' ? battleGold(encounter, elapsed, topOuts) : null;
+  const result = phase === 'WIN' ? battleGold(encounter, elapsed, topOuts, tr.goldMult) : null;
 
   const finish = useCallback(() => {
     // 시련은 실패해도 런이 끝나지 않는다. 보상이나 대가만 치르고 던전으로 돌아간다.
@@ -933,7 +933,7 @@ const Duel: React.FC<{ encounter: Encounter }> = ({ encounter }) => {
           </div>
           <details className={styles.dmgBox} open>
             <summary className={styles.dmgSummary}>{tx(lang, '공격 데미지', 'Attack damage')}</summary>
-            <DamageTable levels={levels} baseLevels={baseLevels} lang={lang} flat={tr.flatDamage} comboBonus={tr.comboRate} perfect={tr.perfectBonus} compact />
+            <DamageTable levels={levels} baseLevels={baseLevels} lang={lang} flat={flatWithLevels(tr, levels)} comboBonus={tr.comboRate} perfect={tr.perfectBonus} compact />
           </details>
         </div>
 
