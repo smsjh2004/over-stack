@@ -19,7 +19,7 @@ const REWARD_TITLES: Record<string, [string, string]> = {
   'LINE CLEAR': ['라인 클리어', 'Line clear'],
   DOUBLE: ['더블 라인 클리어', 'Double line clear'],
   TRIPLE: ['트리플 라인 클리어', 'Triple line clear'],
-  TETRIS: ['테트리스 보상', 'Tetris reward'],
+  TETRIS: ['쿼드 보상', 'Quad reward'],
   'PERFECT CLEAR': ['퍼펙트 클리어 보상', 'Perfect clear reward'],
 };
 

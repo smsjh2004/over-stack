@@ -82,8 +82,8 @@ export const TRIAL_META: Record<TrialId, { name: L; goal: (s: TrialSpec) => L }>
   PUZZLE: {
     name: { KR: '각인', EN: 'Sigil' },
     goal: s => ({
-      KR: `T-스핀이나 테트리스를 ${s.puzzleGoal}번 성공하세요.`,
-      EN: `Land ${s.puzzleGoal} T-spins or Tetrises.`,
+      KR: `T-스핀이나 쿼드를 ${s.puzzleGoal}번 성공하세요.`,
+      EN: `Land ${s.puzzleGoal} T-spins or Quads.`,
     }),
   },
 };

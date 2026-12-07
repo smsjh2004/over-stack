@@ -957,8 +957,9 @@ export const useRunStore = create<RunStore>((set, get) => {
     },
 
     resumeRun: (data) => {
-      // 난이도 모드가 생기기 전의 저장에는 단계가 없다
-      set({ ...data, ascension: data.ascension ?? 0, placeAnim: null });
+      // 옛 버전의 저장에는 나중에 생긴 값이 없다. 새 런의 기본값을 깔고 그 위에 저장을 덮어,
+      // 업데이트 뒤에도 이어하기가 빈 값 때문에 깨지지 않게 한다.
+      set({ ...emptyData(), ...data, ascension: data.ascension ?? 0, placeAnim: null });
       useGameStore.getState().setStatus('DUNGEON');
     },
 

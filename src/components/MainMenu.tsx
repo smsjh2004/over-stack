@@ -67,7 +67,7 @@ const MainMenu: React.FC = () => {
         <h1 className={styles.title}>OVER STACK</h1>
         <div className={styles.rule} aria-hidden="true" />
         <p className={styles.subtitle}>
-          {tx(lang, '테트리스 로그라이크.', 'Tetris roguelike')}
+          {tx(lang, '낙하 블록 로그라이크.', 'Falling-block roguelike')}
         </p>
         <div className={styles.actions}>
           {saved && (

@@ -112,7 +112,7 @@ const pagesFor = (lang: Language): Page[] => {
         'Cover a marker on the floor with a block and the fight begins. Markers you leave uncovered do nothing.',
       ],
       points: [
-        ['몬스터: 테트리스 결투가 시작돼요. 이기면 골드를 받고, 높은 확률로 블록도 얻어요.', 'Monster: a Tetris duel begins. Win for gold and, most of the time, a new block.'],
+        ['몬스터: 블록 결투가 시작돼요. 이기면 골드를 받고, 높은 확률로 블록도 얻어요.', 'Monster: a block duel begins. Win for gold and, most of the time, a new block.'],
         ['엘리트: 변형 규칙이 붙은 강한 적이에요. 대신 블록, 무료 강화권, 장신구, 대형 블록을 한꺼번에 줘요.', 'Elite: a tougher foe with a battle rule attached. Pays out a block, a free ticket, a trinket and a large block.'],
         ['상점: 블록과 장신구를 사고, 남는 블록을 팔 수 있어요. 캠프파이어: 체력을 30 회복하고, 무료 강화를 한 번 할 수 있어요.', 'Shop: buy blocks and trinkets, or sell blocks you do not need. Campfire: heal 30 HP and take one free upgrade.'],
         ['이벤트: 선택지를 고르는 짧은 이야기예요. 무엇이든 대가가 따르고, 막이 깊어질수록 걸린 것도 커져요. 결과가 가려진 선택도 있고, 잘못 고르면 적이 튀어나와 전투가 벌어지기도 해요.', 'Event: a short story with choices. Everything has a price, and the stakes grow with each act. Some outcomes are hidden, and a bad pick can spring a fight on you.'],
@@ -198,7 +198,7 @@ const pagesFor = (lang: Language): Page[] => {
       ],
       points: [
         ['적이 섞인 방은 먼저 전투를 이겨야 나머지가 열려요. 상점과 캠프파이어를 함께 덮으면 둘 다 열려요.', 'If foes are in the mix, win the fight first. Cover both a shop and a campfire and you get both.'],
-        ['적과 이벤트를 함께 덮으면 이벤트 대신 시련의 방이 열려요. 70초 안에 발굴(꽉 찬 판에서 보물 캐기), 질주(정해진 줄 지우기), 각인(T-스핀·테트리스) 중 하나를 풀어야 해요. 클리어 시 랜덤으로 보상을 주고, 실패하면 미리 알려 준 대가를 치러요.', 'Foes plus an event opens a trial room instead: within 70s, clear an Excavation (dig treasure out of a packed board), a Sprint (clear N rows) or a Sigil (T-spins and Tetrises). Clear it for random rewards, or pay the stated price if you fail.'],
+        ['적과 이벤트를 함께 덮으면 이벤트 대신 시련의 방이 열려요. 70초 안에 발굴(꽉 찬 판에서 보물 캐기), 질주(정해진 줄 지우기), 각인(T-스핀·쿼드) 중 하나를 풀어야 해요. 클리어 시 랜덤으로 보상을 주고, 실패하면 미리 알려 준 대가를 치러요.', 'Foes plus an event opens a trial room instead: within 70s, clear an Excavation (dig treasure out of a packed board), a Sprint (clear N rows) or a Sigil (T-spins and Quads). Clear it for random rewards, or pay the stated price if you fail.'],
         ['엘리트가 섞인 방은 적이 한 마리 늘 때 체력이 덜 오르는 대신, 기본 공격이 더 세요.', 'Rooms with an elite gain less HP per extra foe, but hit harder to begin with.'],
       ],
     },
@@ -311,8 +311,8 @@ const pagesFor = (lang: Language): Page[] => {
         </HelpStack>
       ),
       caption: [
-        '테트리스로 줄을 지우면 적 체력이 깎여요. 적의 공격 게이지가 차면 내 판에 방해줄이 올라와요.',
-        'Clearing lines in Tetris damages the foe. When its attack gauge fills, garbage rises on your board.',
+        '블록을 쌓아 줄을 지우면 적 체력이 깎여요. 적의 공격 게이지가 차면 내 판에 방해줄이 올라와요.',
+        'Clearing lines damages the foe. When its attack gauge fills, garbage rises on your board.',
       ],
       points: [
         ['새 블록이 나올 자리가 막히면 천장 충돌이에요. 최대 체력의 25%를 잃고 판 위쪽 절반이 비워져요. 체력이 0이 되면 런이 끝나요.', 'If a new piece cannot spawn, you top out: lose 25% of max HP and the top half of the board clears. At 0 HP the run ends.'],
@@ -427,10 +427,10 @@ const pagesFor = (lang: Language): Page[] => {
         'Spend gold or free tickets on upgrades to raise your damage. Every 5 family levels you promote and unlock a skill.',
       ],
       points: [
-        ['계열 강화는 미노 모양별로 다섯 갈래예요. 드릴(I)은 테트리스, 시공(T)은 T-스핀, 수호(O)는 더블, 광전사(S·Z)는 싱글, 연금술(L·J)은 트리플 데미지를 올려요.', 'Family upgrades follow piece shapes: Drill (I) boosts Tetris, Chrono (T) T-spins, Guard (O) doubles, Berserker (S, Z) singles, Alchemy (L, J) triples.'],
+        ['계열 강화는 미노 모양별로 다섯 갈래예요. 드릴(I)은 쿼드(4줄 동시 제거), 시공(T)은 T-스핀, 수호(O)는 더블, 광전사(S·Z)는 싱글, 연금술(L·J)은 트리플 데미지를 올려요.', 'Family upgrades follow piece shapes: Drill (I) boosts Quads (four lines at once), Chrono (T) T-spins, Guard (O) doubles, Berserker (S, Z) singles, Alchemy (L, J) triples.'],
         ['Lv5, 10, 15에서 전직하며 스킬이 강해져요. 계열마다 Lv15까지 오르고, 가장 먼저 Lv15에 닿은 한 계열만 Lv20(극의)까지 열려요.', 'You promote at Lv5, 10 and 15 and the skill grows. Each family caps at Lv15, and only the first to reach it opens up to Lv20 (Mastery).'],
         ['스킬은 그 계열이 맡은 공격을 정해진 횟수만큼 성공하면 게이지가 차요(연금술은 L·J 블록을 놓은 횟수). 차 있는 상태로 그 계열 블록을 놓으면 저절로 터져요.', 'A skill charges when you land its family\'s clear a set number of times (Alchemy counts L and J pieces placed). Once full, it fires when you lock a piece of that family.'],
-        ['기본 강화는 싱글, 다중 줄(더블·트리플·테트리스), T-스핀, 콤보 네 가지예요. 3막까지는 Lv5, 4막부터 Lv10까지 올릴 수 있어요.', 'Base upgrades cover singles, multi-line clears, T-spins and combos. They cap at Lv5 until act 3 and Lv10 from act 4.'],
+        ['기본 강화는 싱글, 다중 줄(더블·트리플·쿼드), T-스핀, 콤보 네 가지예요. 3막까지는 Lv5, 4막부터 Lv10까지 올릴 수 있어요.', 'Base upgrades cover singles, multi-line clears, T-spins and combos. They cap at Lv5 until act 3 and Lv10 from act 4.'],
         ['강화는 턴을 쓰지 않아요. 던전에서 U 키나 강화 버튼으로 언제든 열 수 있고, 공격별 데미지는 [내 정보]에서 볼 수 있어요.', 'Upgrading never costs a turn. Open it any time with U or the Upgrade button, and check each attack\'s damage in [My info].'],
       ],
     },
@@ -445,8 +445,8 @@ const pagesFor = (lang: Language): Page[] => {
             icon: <Pix icon={g.id === 'ATTACK' ? Sword : g.id === 'FORTUNE' ? Coins : g.id === 'DELVE' ? Backpack : g.id === 'SKILL' ? Zap : Shield} size={24} color="var(--text-3)" />,
             name: g.name[lang],
             desc: L(
-              ({ DELVE: '블록, 밝히는 범위, 라인 클리어 보상처럼 던전 개척을 돕는다', ATTACK: '싱글·테트리스·T-스핀 같은 줄 제거 데미지를 올린다', DEFENSE: '체력, 보호막, 천장 충돌 피해처럼 버티는 힘을 준다', SKILL: '스킬 게이지와 스킬 효과를 강하게 한다', FORTUNE: '골드와 상점 가격, 이자처럼 돈을 불린다' } as Record<string, string>)[g.id] ?? '',
-              ({ DELVE: 'Help you delve: blocks, light radius, line clear rewards', ATTACK: 'Raise line clear damage for singles, Tetrises, T-spins and more', DEFENSE: 'Keep you alive: HP, shields, top-out damage', SKILL: 'Charge skills faster and make them stronger', FORTUNE: 'Grow your gold: shop prices, interest and more' } as Record<string, string>)[g.id] ?? '',
+              ({ DELVE: '블록, 밝히는 범위, 라인 클리어 보상처럼 던전 개척을 돕는다', ATTACK: '싱글·쿼드·T-스핀 같은 줄 제거 데미지를 올린다', DEFENSE: '체력, 보호막, 천장 충돌 피해처럼 버티는 힘을 준다', SKILL: '스킬 게이지와 스킬 효과를 강하게 한다', FORTUNE: '골드와 상점 가격, 이자처럼 돈을 불린다' } as Record<string, string>)[g.id] ?? '',
+              ({ DELVE: 'Help you delve: blocks, light radius, line clear rewards', ATTACK: 'Raise line clear damage for singles, Quads, T-spins and more', DEFENSE: 'Keep you alive: HP, shields, top-out damage', SKILL: 'Charge skills faster and make them stronger', FORTUNE: 'Grow your gold: shop prices, interest and more' } as Record<string, string>)[g.id] ?? '',
             ),
           }))} />
         </HelpStack>

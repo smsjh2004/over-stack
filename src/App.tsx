@@ -14,6 +14,8 @@ import { useRunStore } from './store/useRunStore';
 import { playSound, playTap, resumeAudio, suspendAudio, unlockAudio } from './core/audio';
 import { pauseMusic, resumeMusic, setMusic, unlockMusic } from './core/music';
 import { KEEP, pickTrack } from './core/musicPlan';
+import { ErrorBoundary } from './components/common/ErrorBoundary';
+import { TouchNotice } from './components/common/TouchNotice';
 
 /** 이벤트가 일어난 자리의 누를 수 있는 버튼. 비활성 버튼은 소리를 내지 않는다. */
 const liveButton = (target: EventTarget | null) => {
@@ -90,17 +92,20 @@ function App() {
 
   return (
     <div className="app">
-      {status === 'MENU' && <MainMenu />}
-      {status === 'SETTINGS' && <SettingsMenu />}
-      {status === 'STATS' && <StatsScreen />}
-      {status === 'TRAINING' && <TrainingScreen />}
-      {status === 'CODEX' && <CodexScreen />}
-      {status === 'MODE' && <ModeSelect />}
-      {status === 'BOON' && <BoonSelect />}
-      {status === 'DUNGEON' && <DungeonScreen />}
-      {status === 'BATTLE' && <DuelBattle />}
-      {status === 'GAMEOVER' && <EndScreen victory={false} />}
-      {status === 'VICTORY' && <EndScreen victory />}
+      <ErrorBoundary>
+        {status === 'MENU' && <MainMenu />}
+        {status === 'SETTINGS' && <SettingsMenu />}
+        {status === 'STATS' && <StatsScreen />}
+        {status === 'TRAINING' && <TrainingScreen />}
+        {status === 'CODEX' && <CodexScreen />}
+        {status === 'MODE' && <ModeSelect />}
+        {status === 'BOON' && <BoonSelect />}
+        {status === 'DUNGEON' && <DungeonScreen />}
+        {status === 'BATTLE' && <DuelBattle />}
+        {status === 'GAMEOVER' && <EndScreen victory={false} />}
+        {status === 'VICTORY' && <EndScreen victory />}
+      </ErrorBoundary>
+      <TouchNotice />
     </div>
   );
 }

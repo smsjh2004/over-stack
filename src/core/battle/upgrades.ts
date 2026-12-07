@@ -93,7 +93,7 @@ export const CLEAR_KIND_NAME: Record<ClearKind, L> = {
   SINGLE: { KR: '싱글', EN: 'Single' },
   DOUBLE: { KR: '더블', EN: 'Double' },
   TRIPLE: { KR: '트리플', EN: 'Triple' },
-  TETRIS: { KR: '테트리스', EN: 'Tetris' },
+  TETRIS: { KR: '쿼드', EN: 'Quad' },
   TSPIN: { KR: 'T-스핀', EN: 'T-Spin' },
 };
 
@@ -248,7 +248,7 @@ export const BASE_META: Record<BaseStat, { name: L; desc: (level: number) => L }
     name: { KR: '다중 줄 강화', EN: 'Multi-line Up' },
     desc: lv => {
       const [d2, d3, d4] = multiDamage(lv);
-      return { KR: `더블 ${d2} · 트리플 ${d3} · 테트리스 ${d4}`, EN: `Double ${d2} · Triple ${d3} · Tetris ${d4}` };
+      return { KR: `더블 ${d2} · 트리플 ${d3} · 쿼드 ${d4}`, EN: `Double ${d2} · Triple ${d3} · Quad ${d4}` };
     },
   },
   TSPIN: {

@@ -18,7 +18,7 @@ const rowsFor = (lang: Language): Row[] => [
   { kind: 'SINGLE', lines: 1, tspin: false, label: tx(lang, '싱글', 'Single') },
   { kind: 'DOUBLE', lines: 2, tspin: false, label: tx(lang, '더블', 'Double') },
   { kind: 'TRIPLE', lines: 3, tspin: false, label: tx(lang, '트리플', 'Triple') },
-  { kind: 'TETRIS', lines: 4, tspin: false, label: tx(lang, '테트리스', 'Tetris') },
+  { kind: 'TETRIS', lines: 4, tspin: false, label: tx(lang, '쿼드', 'Quad') },
   { kind: 'TSPIN', lines: 1, tspin: true, label: tx(lang, 'T-스핀 싱글', 'T-Spin single') },
   { kind: 'TSPIN', lines: 2, tspin: true, label: tx(lang, 'T-스핀 더블', 'T-Spin double') },
   { kind: 'TSPIN', lines: 3, tspin: true, label: tx(lang, 'T-스핀 트리플', 'T-Spin triple') },

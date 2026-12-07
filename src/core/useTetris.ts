@@ -87,12 +87,12 @@ export type TetrisOptions = {
 };
 
 export const describeClear = (info: ClearInfo): { text: string; type: 'T-SPIN' | 'TETRIS' | 'CLEAR' } | null => {
-  const names = ['', 'Single', 'Double', 'Triple', 'Tetris'];
+  const names = ['', 'Single', 'Double', 'Triple', 'Quad'];
   if (info.isTSpin) {
     const prefix = info.isTSpinMini ? 'T-Spin Mini' : 'T-Spin';
     return { text: `${prefix} ${names[info.lines]}`.trim(), type: 'T-SPIN' };
   }
-  if (info.lines === 4) return { text: 'Tetris', type: 'TETRIS' };
+  if (info.lines === 4) return { text: 'Quad', type: 'TETRIS' };
   if (info.lines > 0) return { text: names[info.lines], type: 'CLEAR' };
   return null;
 };

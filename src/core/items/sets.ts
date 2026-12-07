@@ -43,7 +43,7 @@ export const TRINKET_SETS: TrinketSet[] = [
   attackSet('RUNE', '룬', 'Runes', ['triangle_rune', 'trine_rune', 'trinity_rune'],
     'TRIPLE', '트리플', 'triple', '연금술', 'Alchemy', 10, 2),
   attackSet('SEAL', '인장', 'Seals', ['square_seal', 'solid_seal', 'crown_seal'],
-    'TETRIS', '테트리스', 'Tetris', '드릴', 'Drill', 8, 2),
+    'TETRIS', '쿼드', 'Quad', '드릴', 'Drill', 8, 2),
   attackSet('NAIL', '못', 'Nails', ['bent_nail', 'crooked_nail', 'spiral_nail'],
     'TSPIN', 'T-스핀', 'T-spin', '시공', 'Chrono', 8, 2),
   {

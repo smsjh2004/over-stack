@@ -68,7 +68,7 @@ const impactOf = (info: LockEvent['info']): Impact | null => {
   let text = '';
   if (info.isPerfectClear) { kind = 'PERFECT'; text = 'PERFECT CLEAR!'; }
   else if (tspin) { kind = 'TSPIN'; text = `T-SPIN ${names[info.lines] ?? ''}`.trim() + '!'; }
-  else if (info.lines >= 4) { kind = 'TETRIS'; text = 'TETRIS!'; }
+  else if (info.lines >= 4) { kind = 'TETRIS'; text = 'QUAD!'; }
   else if (info.combo >= IMPACT_COMBO) { kind = 'COMBO'; text = `${info.combo} COMBO!`; }
   return kind ? { id: uid('impact'), text, kind } : null;
 };
